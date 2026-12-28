@@ -20,5 +20,8 @@
     "pngjs": "^7.0.0",
     "qrcode-generator": "^2.0.4",
     "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "aedes": "^2.2.1"
   }
 }

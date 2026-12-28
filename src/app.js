@@ -80,25 +80,31 @@ function Host() {
   const push = () => conns.forEach((tok, c) => { if (c.open) try { c.send(view(tok)); } catch {} });
   function change() { save(); push(); draw(); }
 
+  let relays = [], relayCode = '', peerUp = false, peerMsg = '';
+  const state = () => { if (S.solo) return; net(peerUp || relays.some(x => x.ready) ? '' : peerMsg || 'بنفتح الأوضة...'); };
+  function attach(c) {
+    c.on('data', m => onMsg(c, m));
+    const gone = () => { if (conns.delete(c)) draw(true); };
+    c.on('close', gone); c.on('error', gone);
+  }
   function connect() {
     if (!S.code || S.solo) return;
+    if (relayCode !== S.code) { relays.forEach(x => x.destroy()); relayCode = S.code; relays = BROKERS.map(u => relayHost(S.code, u, attach, state)); }
+    else relays.forEach(x => x.check());
+    if (window.MM_NOPEER) return state();
     if (peer && !peer.destroyed) { if (peer.disconnected) { try { peer.reconnect(); } catch {} } return; }
     clearTimeout(retry);
-    net('بنفتح الأوضة...');
+    state();
     const me = peer = new Peer(hostId(S.code), PEER_OPTS);
-    me.on('open', () => net(''));
-    me.on('disconnected', () => { if (peer === me && !me.destroyed) { net('النت قطع، بنرجع...'); setTimeout(() => { if (peer === me) connect(); }, 2000); } });
+    me.on('open', () => { peerUp = true; peerMsg = ''; state(); });
+    me.on('disconnected', () => { if (peer === me && !me.destroyed) { peerUp = false; peerMsg = 'النت قطع، بنرجع...'; state(); setTimeout(() => { if (peer === me) connect(); }, 2000); } });
     me.on('error', e => {
       if (e.type === 'peer-unavailable' || e.type === 'webrtc') return;
       if (peer !== me) return;
-      net(e.type === 'unavailable-id' ? 'الأوضة مفتوحة في صفحة تانية أو لسه بتقفل. بنحاول تاني...' : 'مش عارفين نوصل لخدمة الاتصال. اتأكد من النت، بنحاول تاني...');
+      peerUp = false; peerMsg = (e.type === 'unavailable-id' ? 'الأوضة مفتوحة في صفحة تانية أو لسه بتقفل. بنحاول تاني...' : 'مش عارفين نوصل لخدمة الاتصال. اتأكد من النت، بنحاول تاني...'); state();
       peer = null; me.destroy(); clearTimeout(retry); retry = setTimeout(connect, 3000);
     });
-    me.on('connection', c => {
-      c.on('data', m => onMsg(c, m));
-      const gone = () => { if (conns.delete(c)) draw(true); };
-      c.on('close', gone); c.on('error', gone);
-    });
+    me.on('connection', attach);
   }
   function onMsg(c, m) {
     if (!m || typeof m !== 'object' || typeof m.tok !== 'string' || m.tok.length < 16) return;
@@ -239,7 +245,7 @@ function Host() {
     eddel(i, b) { if (sure(b)) { delete L.edit[i]; keepL(); redraw(); } },
     edreset(i, b) { if (sure(b)) { delete L.edit[i]; keepL(); redraw(); } },
     async edcopy(i, b) { const t = JSON.stringify(readForm(), null, 1); try { await navigator.clipboard.writeText(t); b.textContent = 'اتنسخت'; } catch { $('#copy').innerHTML = `<textarea readonly rows="6" aria-label="نص القضية">${esc(t)}</textarea>`; } },
-    solo() { S.solo = true; change(); if (peer) { const p = peer; peer = null; p.destroy(); } net(''); },
+    solo() { S.solo = true; change(); relays.forEach(x => x.destroy()); relays = []; relayCode = ''; peerUp = false; if (peer) { const p = peer; peer = null; p.destroy(); } net(''); },
     hints() { page = 'hints'; draw(); },
     pass(i) { page = { pass: +i, step: 'cover' }; draw(); },
     pshow() { page.step = 'show'; draw(); },
@@ -272,24 +278,30 @@ function Host() {
 /* ================= اللاعب ================= */
 function Player(code) {
   const key = 'mm_tok_' + code, tok = store.get(key) || rid(24); store.set(key, tok);
-  let peer, conn, seen = 0, started = 0, V = null, shown = false, page = null, picks = [], last = '';
+  const born = Date.now();
+  let peer, conn, links = [], seen = 0, started = 0, V = null, shown = false, page = null, picks = [], last = '';
   const say = m => { try { if (conn && conn.open) { conn.send({ ...m, tok }); return true; } } catch {} net('مش متصل دلوقتي، استنى ثانية وجرب تاني'); return false; };
   function connect() {
-    started = Date.now(); if (peer) { const p = peer; peer = null; p.destroy(); }
+    started = Date.now(); links.forEach(x => x.destroy()); links = []; conn = null; if (peer) { const p = peer; peer = null; p.destroy(); }
     net(V ? 'الاتصال قطع، بنرجعك...' : 'بنوصلك بالأوضة...');
+    const mine = started;
+    // أول طريق يرد هو اللي بنستخدمه: مباشر أو عن طريق سيرفر وسيط
+    const use = c => {
+      c.on('data', m => { if (started !== mine) return; if (!conn || !conn.open) conn = c; if (c !== conn) return; seen = Date.now(); net(''); if (m.t === 'view') got(m); });
+      c.on('close', () => { if (c === conn) { conn = null; seen = 0; } });
+    };
+    const hello = c => c.send({ t: 'ping', tok });
+    links = BROKERS.map(u => relayJoin(code, u, c => { use(c); hello(c); }));
+    if (window.MM_NOPEER) return;
     const me = peer = new Peer(PEER_OPTS);
-    me.on('open', () => {
-      if (peer !== me) return;
-      const c = conn = me.connect(hostId(code), { reliable: true });
-      c.on('open', () => { c.send({ t: 'ping', tok }); });
-      c.on('data', m => { if (c !== conn) return; seen = Date.now(); net(''); if (m.t === 'view') got(m); });
-      c.on('close', () => { if (c === conn) seen = 0; });
-    });
-    me.on('error', e => { if (peer !== me) return; seen = 0; net(e.type === 'peer-unavailable' ? 'الهوست مش فاتح الأوضة دلوقتي. خليك هنا، هندخلك لوحدنا.' : 'مش عارفين نوصل. اتأكد من النت، بنحاول تاني...'); });
+    me.on('open', () => { if (peer !== me) return; const c = me.connect(hostId(code), { reliable: true }); use(c); c.on('open', () => hello(c)); });
+    me.on('error', e => { if (peer !== me || (conn && conn.open)) return; if (!BROKERS.length) seen = 0; net(e.type === 'peer-unavailable' ? 'بندور على أوضة الهوست... خليك هنا، هندخلك لوحدنا.' : 'بنحاول نوصلك من طريق تاني...'); });
   }
   setInterval(() => {
     const alive = Date.now() - seen < 11000;
-    if (alive) { try { conn.send({ t: 'ping', tok }); } catch {} } else if (Date.now() - started > (seen ? 4000 : 9000)) connect();
+    const up = links.filter(x => x.ready).length;
+    if (!alive && BROKERS.length && Date.now() - Math.max(seen, born) > 12000) net(`لسه مش متصل. ${up ? 'النت تمام، بس صفحة الهوست مش بترد: خلي الهوست يفتحها ويعملها ريفريش.' : 'السيرفرات مش بتفتح من النت ده.'} (${up}/${links.length}${peer && peer.open ? '+' : '-'})`);
+    if (alive) { try { conn.send({ t: 'ping', tok }); } catch {} } else if (Date.now() - started > (seen ? 6000 : 14000)) connect();
   }, 3000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wake(); if (Date.now() - seen > 8000 && Date.now() - started > 3000) connect(); } });
 

@@ -1,7 +1,7 @@
 // node test/e2e.js local | peer
 const { chromium, devices } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
-const MODE = process.argv[2] || 'local', PORT = MODE === 'local' ? 8080 : 8081, BASE = `http://localhost:${PORT}/`;
+const MODE = process.argv[2] || 'local', PORT = MODE === 'local' ? 8080 : MODE === 'peer' ? 8081 : 8082, BASE = `http://localhost:${PORT}/`;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
 const cases = new Function(fs.readFileSync(path.join(__dirname, '../src/cases.js'), 'utf8') + ';return CASES')();
 let child, H, P = [];
@@ -13,15 +13,17 @@ const end = c => { if (child) child.kill(); process.exit(c); };
     const pub = [c.intro, c.backup, c.truth, ...c.hints, ...c.roles.filter(r => !r.opt).flatMap(r => [r.secret, r.defense, ...r.knows])].join(' ');
     c.roles.filter(r => r.opt).forEach(o => pub.includes(o.name) && console.log('  note: optional role mentioned:', c.id, o.name));
   }
+  if (MODE === 'relay') { const { Aedes } = require('aedes'), ws = require('ws'), a = Aedes.createBroker ? await Aedes.createBroker() : new Aedes(); const sv = http.createServer(); new ws.WebSocketServer({ server: sv, handleProtocols: () => 'mqtt' }).on('connection', c => a.handle(ws.createWebSocketStream(c))); sv.listen(9100); }
   if (MODE === 'local') { child = spawn('node', [path.join(__dirname, '../dist/mystery-local.js')], { env: { ...process.env, PORT }, stdio: 'inherit' }); await new Promise(r => setTimeout(r, 1200)); }
   else {
-    require('peer').PeerServer({ port: 9000, path: '/', host: '0.0.0.0' });
+    if (MODE === 'peer') require('peer').PeerServer({ port: 9000, path: '/', host: '0.0.0.0' });
     http.createServer((q, s) => { s.setHeader('content-type', 'text/html'); s.end(fs.readFileSync(path.join(__dirname, '../dist/index.html'))); }).listen(PORT);
   }
   const b = await chromium.launch(), errs = [];
   const mk = async d => {
     const c = await b.newContext({ ...devices[d] });
     if (MODE === 'peer') await c.addInitScript(() => { window.MM_PEER = { host: 'localhost', port: 9000, path: '/', secure: false, config: { iceServers: [] } }; });
+    await c.addInitScript(m => { if (m === 'relay') { window.MM_NOPEER = 1; window.MM_BROKERS = ['ws://localhost:9100/']; } else window.MM_BROKERS = []; }, MODE);
     const p = await c.newPage(); p.setDefaultTimeout(20000);
     p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept()); return p;
   };
