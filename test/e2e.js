@@ -8,8 +8,8 @@ let child, H, P = [];
 const end = c => { if (child) child.kill(); process.exit(c); };
 (async () => {
   for (const c of cases) {
-    const g = c.roles.map((r, i) => r.guilty ? i : -1).filter(i => i >= 0), n = c.answers.filter(a => typeof a === 'number');
-    ok(c.roles.filter(r => !r.opt).length === 4 && c.roles.length === 6 && c.hints.length === 4 && c.backup && c.truth && JSON.stringify(g) === JSON.stringify(n) && !g.some(i => c.roles[i].opt), 'case data ' + c.id);
+    const g = c.roles.map((r, i) => r.guilty ? i : -1).filter(i => i >= 0), n = c.answers.filter(a => typeof a === 'number').sort();
+    ok([4, 5].includes(c.roles.filter(r => !r.opt).length) && c.roles.length === 6 && c.hints.length === 4 && c.backup && c.truth && JSON.stringify(g) === JSON.stringify(n) && !g.some(i => c.roles[i].opt), 'case data ' + c.id);
     const pub = [c.intro, c.backup, c.truth, ...c.hints, ...c.roles.filter(r => !r.opt).flatMap(r => [r.secret, r.defense, ...r.knows])].join(' ');
     c.roles.filter(r => r.opt).forEach(o => pub.includes(o.name) && console.log('  note: optional role mentioned:', c.id, o.name));
   }
@@ -26,23 +26,23 @@ const end = c => { if (child) child.kill(); process.exit(c); };
     p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept()); return p;
   };
   H = await mk('Pixel 7'); await H.goto(BASE);
-  const names = ['منى', 'علي', '<b>x</b>', 'نور'];
-  for (let i = 0; i < 4; i++) P.push(await mk(i % 2 ? 'iPhone 13' : 'Pixel 7'));
+  const names = ['منى', 'علي', '<b>x</b>', 'نور', 'سيف'];
+  for (let i = 0; i < 5; i++) P.push(await mk(i % 2 ? 'iPhone 13' : 'Pixel 7'));
   const st = () => H.evaluate(() => JSON.parse(localStorage.mm_host));
-  const allOn = () => H.waitForFunction(() => document.querySelectorAll('.row .ok').length === 4, null, { timeout: 45000 });
+  const allOn = () => H.waitForFunction(() => document.querySelectorAll('.row .ok').length === 5, null, { timeout: 45000 });
   const play = async (id, first) => {
     await H.click(`[data-a=case][data-i=${id}]`);
     const inp = await H.$$('[data-n]'); for (let i = 0; i < inp.length; i++) await inp[i].fill(names[i] || '');
     await H.click('[data-a=open]');
-    if (first) { const url = BASE + '#r=' + (await st()).code; for (const p of P) await p.goto(url); for (let i = 0; i < 4; i++) await P[i].click(`[data-a=claim][data-i="${i}"]`); }
+    if (first) { const url = BASE + '#r=' + (await st()).code; for (const p of P) await p.goto(url); for (let i = 0; i < 5; i++) await P[i].click(`[data-a=claim][data-i="${i}"]`); }
     await allOn();
   };
   const c = cases[0];
-  await play('ring', true); ok(true, '4 phones joined');
+  await play('ring', true); ok(true, '5 phones joined');
   await H.screenshot({ path: __dirname + '/lobby.png' });
   await H.click('[data-a=start]'); for (const p of P) await p.click('[data-a=card]');
   const S = await st();
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     const t = await P[i].innerText('#app'), r = c.roles[S.players[i].role];
     ok(t.includes(r.secret) && t.includes(r.defense) && t.includes('إنت الجاني') === !!r.guilty, `player ${i} sees own card`);
     ok(!c.roles.some(q => q !== r && t.includes(q.secret)) && !t.includes(c.truth), `player ${i} sees no other secret`);
@@ -57,15 +57,25 @@ const end = c => { if (child) child.kill(); process.exit(c); };
   ok(await X.locator('[data-a=claim]:not([disabled])').count() === 0 && !(await X.innerText('#app')).includes(c.hints[0]), 'extra phone gets no seat or hints'); await X.close();
   const vote = async (p, ids) => { await p.locator('[data-a=vote]').waitFor(); for (const v of ids) await p.check(`[name=v][value="${v}"]`); await p.click('[data-a=vote]'); await p.getByText('صوتك وصل').waitFor(); };
   await H.click('[data-a=vote]'); for (const p of P) await vote(p, ['r1']);
-  await H.getByText('صوّت ٤ من ٤').waitFor(); ok(!(await P[0].innerText('#app')).includes('التصويت لحد'), 'verdict hidden from players');
+  await H.getByText('صوّت ٥ من ٥').waitFor(); ok(!(await P[0].innerText('#app')).includes('التصويت لحد'), 'verdict hidden from players');
   await H.click('[data-a=revote]'); for (const p of P) await p.getByText(c.backup).waitFor(); ok(true, 'backup hint + revote');
-  for (const p of P) await vote(p, ['r0']); await H.getByText('صوّت ٤ من ٤').waitFor();
+  for (const p of P) await vote(p, ['r0']); await H.getByText('صوّت ٥ من ٥').waitFor();
   await H.click('[data-a=reveal]'); for (const p of P) await p.getByText('مسكتوها صح!').waitFor(); ok((await P[0].innerText('#app')).includes(c.truth), 'reveal on all phones');
   for (const k of cases.slice(1)) {
     await H.click('[data-a=new]'); await play(k.id, false); await H.click('[data-a=start]');
-    for (let i = 0; i < 4; i++) await H.click('[data-a=hint]');
+    const pl = (await st()).players, roleOf = i => k.roles[pl[i].role];
+    for (const p of P) if (await p.getByText('وريني الكارت').count()) await p.click('[data-a=card]');
+    for (let h = 0; h < 4; h++) {
+      await H.click('[data-a=hint]'); await Promise.all(P.map(p => p.getByText(k.hints[h]).waitFor()));
+      for (let i = 0; i < 5; i++) { const txt = await P[i].innerText('#app');
+        k.roles.forEach(q => (q.late || []).forEach((l, n) => { if (l && txt.includes(l) !== (q === roleOf(i) && n <= h)) ok(false, `private hint leak ${k.id}`); }));
+        if (JSON.stringify(await P[i].evaluate(() => document.body.innerText)).includes(k.truth)) ok(false, 'truth leak'); }
+    }
     await H.click('[data-a=vote]'); const a = k.answers.map(x => typeof x === 'number' ? 'r' + x : x);
-    for (const p of P) await vote(p, a); await H.getByText('صوّت ٤ من ٤').waitFor(); await H.click('[data-a=reveal]');
+    let voted = 0; for (let i = 0; i < 5; i++) { if (roleOf(i).outAt) { await P[i].getByText('إنت خرجت من اللعبة').waitFor(); ok(await P[i].locator('[data-a=vote]').count() === 0, 'dead player cannot vote'); } else { if (k.rule && !i) ok((await P[i].innerText('#app')).length > 0, 'rule case ' + k.id); await vote(P[i], a); voted++; } }
+    await H.getByText('صوّت ' + '٠١٢٣٤٥'[voted] + ' من ' + '٠١٢٣٤٥'[voted]).waitFor();
+    if (k.roles.some(q => q.weight)) ok(await H.getByText('صوته بصوتين').count() > 0, 'double vote shown to host');
+    await H.click('[data-a=reveal]');
     await Promise.all(P.map(p => p.getByText('مسكتوها صح!').waitFor())); ok(true, 'full game ' + k.id);
   }
   ok(await P[0].evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
