@@ -1,0 +1,279 @@
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const rid = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+const PEER_OPTS = window.MM_PEER || {};           // للاختبار بس
+const hostId = code => 'meen-elgany-' + code;
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const net = t => { if ($('#net').textContent !== t) $('#net').textContent = t; };
+const EXTRA = { suicide: 'انتحار', accident: 'حادثة', none: 'مفيش حرامي، محدش سرق' };
+const extras = c => c.kind === 'death' ? ['suicide', 'accident'] : ['none'];
+const minP = c => c.roles.filter(r => !r.opt).length;
+
+let lock = null;
+async function wake() { try { if (document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); } catch {} }
+
+const RULES = `<div class="card"><h2>القواعد العامة</h2><ul>
+<li>الهوست مابيلعبش. شايف كل حاجة وبيدير القعدة.</li>
+<li>كل لاعب بيشوف الكارت بتاعه بس. ممنوع توري موبايلك لحد.</li>
+<li>كل واحد يعرّف نفسه بالشخصية ويقول دفاعه.</li>
+<li>البريء يقول اللي يعرفه، ومن حقه يخبي سره الشخصي. الجاني من حقه يكدب.</li>
+<li>بعد كل دليل، ادوا وقت للنقاش والأسئلة.</li>
+<li>التصويت سري من الموبايل. الهوست بس بيشوف مين صوّت لمين.</li></ul></div>
+<div class="card"><h2>قواعد خاصة حسب القضية</h2><ul>
+<li><b>اتهام غلط أو تعادل:</b> الهوست يقدر ينزل دليل احتياطي ويعيد التصويت مرة واحدة.</li>
+<li><b>أكتر من جاني:</b> كل لاعب بيختار العدد المطلوب، ولازم تمسكوهم كلهم عشان تكسبوا.</li>
+<li><b>قضايا الموت:</b> في التصويت دايماً اختيار "انتحار" و"حادثة"، حتى لو مش هما الحل.</li>
+<li><b>قضايا السرقة:</b> دايماً في اختيار "مفيش حرامي".</li>
+<li><b>المكسب:</b> لو التصويت طلع صح الأبرياء كسبوا. لو غلط الجاني كسب، ولو مفيش جاني يبقى محدش كسب.</li></ul></div>`;
+
+const cardHTML = c => `<h2>${esc(c.name)}</h2><p class="mut">${esc(c.job)}</p>
+<p class="who ${c.guilty ? 'g' : ''}">${c.guilty ? 'إنت الجاني' : 'إنت مش الجاني'}</p>
+<h3>سرك</h3><p>${esc(c.secret)}</p><h3>اللي تعرفه</h3><ul>${c.knows.map(k => `<li>${esc(k)}</li>`).join('')}</ul><h3>دفاعك</h3><p>${esc(c.defense)}</p>`;
+const hintsHTML = h => h.length ? `<div class="card"><h2>الأدلة</h2>${h.map((x, i) => `<div class="row"><span><b>${ar(i + 1)}.</b> ${esc(x)}</span></div>`).reverse().join('')}</div>` : '';
+const resultHTML = r => `<div class="card"><h2>${r.win ? 'مسكتوها صح!' : 'التصويت طلع غلط'}</h2><p><b>الحل:</b> ${r.answer.map(esc).join(' و')}</p><p>${esc(r.truth)}</p><h3>الأصوات</h3>${r.tally.map(t => `<div class="row"><span>${esc(t[0])}</span><b>${ar(t[1])}</b></div>`).join('')}</div>`;
+
+/* ================= الهوست ================= */
+function Host() {
+  let S = store.get('mm_host') || { phase: 'home' };
+  let peer = null, retry = 0, dirty = false, page = null;
+  const conns = new Map();                         // conn -> token
+  const kase = () => CASES.find(c => c.id === S.caseId);
+  const save = () => store.set('mm_host', S);
+  const online = p => p.tok && [...conns].some(([c, t]) => t === p.tok && c.open);
+  const who = p => kase().roles[p.role];
+  const options = () => { const c = kase(); return [...S.players.map(p => ({ id: 'r' + p.role, label: `${who(p).name} (${p.n})` })), ...extras(c).map(e => ({ id: e, label: EXTRA[e] }))]; };
+  const answers = () => kase().answers.map(a => typeof a === 'number' ? 'r' + a : a);
+  const tally = () => options().map(o => [o.label, S.players.filter(p => (p.vote || []).includes(o.id)).length, o.id]).sort((a, b) => b[1] - a[1]);
+  function verdict() {
+    const t = tally(), k = answers().length, top = t.slice(0, k);
+    if (!top[k - 1][1]) return 'empty';
+    if (t[k] && t[k][1] === top[k - 1][1]) return 'tie';
+    return top.every(x => answers().includes(x[2])) ? 'right' : 'wrong';
+  }
+  function hintList() { return [...kase().hints.slice(0, S.hint), ...(S.backup ? ['دليل احتياطي: ' + kase().backup] : [])]; }
+  function result() { const o = options(); return { win: verdict() === 'right', answer: answers().map(a => o.find(x => x.id === a).label), truth: kase().truth, tally: tally().map(x => x.slice(0, 2)) }; }
+
+  // اللي بيتبعت للاعب: كارته هو بس
+  function view(tok) {
+    const v = { t: 'view', phase: S.phase };
+    if (!S.players || S.phase === 'setup' || S.phase === 'home') return { ...v, phase: 'wait' };
+    const me = S.players.findIndex(p => p.tok && p.tok === tok), p = S.players[me], c = kase();
+    v.title = c.title; v.intro = c.intro;
+    if (!p) { v.names = S.players.map((q, i) => ({ i, n: q.n, taken: !!q.tok })); return v; }
+    v.name = p.n;
+    if (S.phase === 'lobby') return v;
+    v.card = who(p); v.gid = S.gid; v.hints = hintList();
+    v.cast = S.players.map(q => `${who(q).name}، ${who(q).job} (${q.n})`);
+    if (S.phase === 'vote') Object.assign(v, { options: options(), picks: answers().length, vote: p.vote, round: S.round });
+    if (S.phase === 'reveal') v.result = result();
+    return v;
+  }
+  const push = () => conns.forEach((tok, c) => { if (c.open) try { c.send(view(tok)); } catch {} });
+  function change() { save(); push(); draw(); }
+
+  function connect() {
+    if (!S.code || S.solo) return;
+    if (peer && !peer.destroyed) { if (peer.disconnected) { try { peer.reconnect(); } catch {} } return; }
+    clearTimeout(retry);
+    net('بنفتح الأوضة...');
+    const me = peer = new Peer(hostId(S.code), PEER_OPTS);
+    me.on('open', () => net(''));
+    me.on('disconnected', () => { if (peer === me && !me.destroyed) { net('النت قطع، بنرجع...'); setTimeout(() => { if (peer === me) connect(); }, 2000); } });
+    me.on('error', e => {
+      if (e.type === 'peer-unavailable' || e.type === 'webrtc') return;
+      if (peer !== me) return;
+      net(e.type === 'unavailable-id' ? 'الأوضة مفتوحة في صفحة تانية أو لسه بتقفل. بنحاول تاني...' : 'مش عارفين نوصل لخدمة الاتصال. اتأكد من النت، بنحاول تاني...');
+      peer = null; me.destroy(); clearTimeout(retry); retry = setTimeout(connect, 3000);
+    });
+    me.on('connection', c => {
+      c.on('data', m => onMsg(c, m));
+      const gone = () => { if (conns.delete(c)) draw(true); };
+      c.on('close', gone); c.on('error', gone);
+    });
+  }
+  function onMsg(c, m) {
+    if (!m || typeof m !== 'object' || typeof m.tok !== 'string' || m.tok.length < 16) return;
+    c.seen = Date.now();
+    const fresh = conns.get(c) !== m.tok;
+    conns.set(c, m.tok);
+    if (m.t === 'ping') { c.send({ t: 'pong' }); if (fresh) { c.send(view(m.tok)); draw(true); } return; }
+    if (m.t === 'claim' && S.players) {
+      const p = S.players[m.i];
+      if (p && !p.tok && !S.players.some(q => q.tok === m.tok)) p.tok = m.tok;
+    }
+    if (m.t === 'vote' && S.phase === 'vote') {
+      const p = S.players.find(q => q.tok === m.tok), ids = options().map(o => o.id);
+      const v = Array.isArray(m.v) ? [...new Set(m.v)].filter(x => ids.includes(x)) : [];
+      if (p && v.length === answers().length) p.vote = v;
+    }
+    save(); c.send(view(m.tok));
+    if (m.t === 'claim') push();
+    draw(true);
+  }
+  setInterval(() => { let d = false; conns.forEach((t, c) => { if (Date.now() - c.seen > 15000) { conns.delete(c); try { c.close(); } catch {} d = true; } }); if (d) draw(true); }, 5000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { connect(); wake(); } });
+  window.addEventListener('online', connect);
+
+  function deal() {
+    const c = kase(), extra = S.players.length - minP(c);
+    let left = extra;
+    const pool = c.roles.map((r, i) => i).filter(i => !c.roles[i].opt || left-- > 0);
+    for (let i = pool.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    S.players.forEach((p, i) => p.role = pool[i]);
+  }
+
+  const casts = () => `<div class="card"><h2>الكروت كلها</h2>${S.players.map((p, i) => `<details data-k="c${i}"><summary>${esc(p.n)}: ${esc(who(p).name)} ${who(p).guilty ? '<span class="bad">(الجاني)</span>' : ''}</summary>${cardHTML(who(p))}</details>`).join('')}
+    <details data-k="truth"><summary>الحقيقة</summary><p>${esc(kase().truth)}</p></details>
+    <details data-k="hints"><summary>كل الأدلة</summary><ul>${kase().hints.map(h => `<li>${esc(h)}</li>`).join('')}<li>احتياطي: ${esc(kase().backup)}</li></ul></details></div>`;
+  const people = () => `<div class="card"><h2>اللاعيبة</h2>${S.players.map((p, i) => `<div class="row"><span>${esc(p.n)}</span><span class="${online(p) ? 'ok' : 'bad'}">${online(p) ? 'متصل' : p.tok ? 'فصل، بيرجع لوحده' : 'لسه مادخلش'}</span>${p.tok ? `<button class="alt sm" data-a="free" data-i="${i}">فك الاسم</button>` : ''}</div>`).join('')}</div>`;
+  const link = () => (window.MM_BASE || location.href.split('#')[0]) + '#r=' + S.code;
+  const invite = () => { const q = qrcode(0, 'M'); q.addData(link()); q.make(); return `<div id="qr">${q.createSvgTag({ cellSize: 4, margin: 8, scalable: true })}</div><button class="alt" data-a="share">ابعت اللينك</button><div id="link"></div>`; };
+  const passList = (label, done) => `<div class="card"><h2>لف الموبايل على اللاعيبة</h2>${S.players.map((p, i) => `<div class="row"><span>${esc(p.n)}</span><span class="ok">${done(p) ? 'تم' : ''}</span><button class="alt sm" data-a="pass" data-i="${i}">${label}</button></div>`).join('')}</div>`;
+  const passScreen = () => { const p = S.players[page.pass];
+    if (page.step === 'cover') return `<h1>ادي الموبايل لـ ${esc(p.n)}</h1><div class="card"><p>محدش يبص غير ${esc(p.n)}.</p><button data-a="pshow">أنا ${esc(p.n)}، وريني</button></div>`;
+    if (page.step === 'done') return '<h1>رجّع الموبايل للهوست</h1><div class="card"><p>الشاشة الجاية للهوست بس.</p><button data-a="pback">أنا الهوست</button></div>';
+    if (S.phase === 'play') return `<div class="card">${cardHTML(who(p))}</div><button data-a="phide">قريت، اخفي الكارت</button>`;
+    const k = answers().length;
+    return `<h1>${esc(p.n)}، صوّت</h1><div class="card"><h2>${k > 1 ? `اختار ${ar(k)}` : 'مين الجاني؟'}</h2>${options().map(o => `<label class="pick"><input type="${k > 1 ? 'checkbox' : 'radio'}" name="sv" value="${o.id}">${esc(o.label)}</label>`).join('')}<p id="err" class="bad" role="alert"></p><button data-a="pvote">سجّل صوتي</button></div>`; };
+  const hintScreen = () => `<h1>الأدلة</h1>${hintsHTML(hintList())}<button data-a="back">رجوع لشاشة الهوست</button>`;
+  const tail = '<button class="alt" data-a="rules">القواعد</button><button class="alt" data-a="new">قضية جديدة بنفس الناس</button>';
+
+  const roles = () => `
+      <div class="card"><h2>توزيع الأدوار</h2><p class="mut">متوزعة عشوائي. تقدر تغيرها بإيدك.</p>${S.players.map((p, i) => `<label>${esc(p.n)}<select data-role="${i}">${kase().roles.map((r, j) => `<option value="${j}" ${p.role === j ? 'selected' : ''}>${esc(r.name)}، ${esc(r.job)}${r.guilty ? ' (الجاني)' : ''}</option>`).join('')}</select></label>`).join('')}
+      <p id="err" class="bad" role="alert"></p><button class="alt" data-a="shuffle">وزّع عشوائي تاني</button><button data-a="start">ابعت الكروت وابدأ</button></div>${tail}`;
+
+  const screens = {
+    home: () => `<h1>مين الجاني؟</h1><p>إنت الهوست ومابتلعبش. اختار قضية واكتب الأسماء.</p>
+      ${CASES.map(c => `<div class="card"><h2>${esc(c.title)}</h2><p class="mut">${c.kind === 'death' ? 'جريمة' : 'سرقة'}، ${c.level}، من ${ar(minP(c))} لـ ${ar(c.roles.length)} لاعيبة${c.answers.length > 1 ? '، أكتر من جاني' : ''}</p><p>${esc(c.intro)}</p><button data-a="case" data-i="${c.id}">العب القضية دي</button></div>`).join('')}<button class="alt" data-a="rules">القواعد</button>`,
+    setup: () => { const c = kase(); return `<h1>${esc(c.title)}</h1><div class="card"><h2>أسماء اللاعيبة</h2><p class="mut">من ${ar(minP(c))} لـ ${ar(c.roles.length)}. ماتكتبش اسمك، إنت الهوست.</p>
+      ${c.roles.map((r, i) => `<input data-n="${i}" maxlength="24" aria-label="لاعب ${ar(i + 1)}" placeholder="لاعب ${ar(i + 1)}${i >= minP(c) ? ' (اختياري)' : ''}" value="${esc((S.names || [])[i] || '')}">`).join('')}
+      <p id="err" class="bad" role="alert"></p><button data-a="open">افتح الأوضة</button><button class="alt" data-a="home">قضية تانية</button></div>`; },
+    lobby: () => `<h1>${esc(kase().title)}</h1><div class="card"><h2>صوّروا الـ QR</h2><p>كل واحد يفتح اللينك ويدوس على اسمه. ماتقفلش الصفحة دي طول اللعب.</p>${invite()}</div>${people()}<button class="alt" data-a="solo">نلعب على موبايل واحد بدل الـ QR</button>${roles()}`,
+    slobby: () => `<h1>${esc(kase().title)}</h1><div class="card"><h2>القصة</h2><p>اقراها للناس بصوت عالي.</p><p>${esc(kase().intro)}</p></div>${roles()}`,
+    play: () => `<h1>${esc(kase().title)}</h1><div class="card"><button data-a="hint" ${S.hint >= kase().hints.length ? 'disabled' : ''}>${S.hint >= kase().hints.length ? 'الأدلة خلصت' : `الدليل الجاي (${ar(S.hint + 1)} من ${ar(kase().hints.length)})`}</button>${S.hint < kase().hints.length ? `<p class="mut">اللي جاي: ${esc(kase().hints[S.hint])}</p>` : ''}${S.solo && S.hint ? '<button class="alt" data-a="hints">اعرض الأدلة للناس</button>' : ''}<button class="red" data-a="vote">ابدأ التصويت</button></div>
+      ${S.solo ? passList('وريه كارته', p => p.saw) : ''}${hintsHTML(hintList())}${S.solo ? '' : people()}${casts()}${S.solo ? '' : `<details class="card" data-k="qr"><summary>QR لحد فصل أو اتأخر</summary>${invite()}</details>`}${tail}`,
+    vote: () => { const o = options(), n = S.players.filter(p => p.vote).length, v = verdict(), all = n === S.players.length;
+      return `<h1>التصويت</h1><div class="card"><h2>صوّت ${ar(n)} من ${ar(S.players.length)}</h2>${S.players.map(p => `<div class="row"><span>${esc(p.n)}</span><span>${p.vote ? p.vote.map(x => esc(o.find(y => y.id === x).label)).join(' + ') : '<span class="mut">لسه</span>'}</span></div>`).join('')}
+      ${n ? `<p><b>${{ right: 'التصويت لحد دلوقتي صح.', wrong: 'التصويت لحد دلوقتي غلط.', tie: 'لحد دلوقتي تعادل.', empty: '' }[v]}</b> (إنت بس اللي شايف ده)</p>` : ''}
+      ${S.round === 1 && n && v !== 'right' ? '<button class="alt" data-a="revote">دليل احتياطي وإعادة تصويت</button>' : ''}<button class="red" data-a="reveal" ${n ? '' : 'disabled'}>${all ? 'اكشف الحقيقة' : 'اقفل التصويت واكشف الحقيقة'}</button></div>${S.solo ? passList('خليه يصوّت', p => p.vote) : people()}${casts()}`; },
+    reveal: () => `<h1>${esc(kase().title)}</h1>${resultHTML(result())}${casts()}${tail}`
+  };
+  function draw(soft) {
+    if (soft && (page || S.phase === 'home' || S.phase === 'setup')) return;
+    if (soft && document.activeElement && document.activeElement.tagName === 'SELECT') { dirty = true; return; }
+    dirty = false;
+    const open = [...document.querySelectorAll('details[open]')].map(d => d.dataset.k);
+    $('#app').innerHTML = page === 'rules' ? RULES + '<button data-a="back">رجوع</button>' : page === 'hints' ? hintScreen() : page ? passScreen() : screens[S.solo && S.phase === 'lobby' ? 'slobby' : S.phase]();
+    document.querySelectorAll('details').forEach(d => d.open = open.includes(d.dataset.k));
+    if (!soft) scrollTo(0, 0);
+  }
+  const sure = b => { if (b.dataset.sure) return true; b.dataset.sure = 1; b.textContent = 'متأكد؟ دوس تاني'; return false; };
+  const acts = {
+    rules() { page = 'rules'; draw(); }, back() { page = null; draw(); },
+    home() { S.phase = 'home'; change(); },
+    case(i) { S.caseId = i; S.phase = 'setup'; change(); },
+    open() {
+      const names = [...document.querySelectorAll('[data-n]')].map(x => x.value.trim()); S.names = names;
+      const list = names.filter(Boolean), c = kase();
+      if (list.length < minP(c)) return $('#err').textContent = `القضية دي محتاجة ${ar(minP(c))} لاعيبة على الأقل.`;
+      if (new Set(list).size < list.length) return $('#err').textContent = 'في اسمين زي بعض. غيّر واحد فيهم.';
+      const old = S.players || [];
+      S.players = list.map(n => ({ n, tok: (old.find(p => p.n === n) || {}).tok || null }));
+      S.code = S.code || rid(10); S.phase = 'lobby'; S.hint = 0; S.backup = false; S.round = 1; S.gid = rid(6); S.solo = !!window.MM_SOLO;
+      deal(); change(); connect(); wake();
+    },
+    solo() { S.solo = true; change(); if (peer) { const p = peer; peer = null; p.destroy(); } net(''); },
+    hints() { page = 'hints'; draw(); },
+    pass(i) { page = { pass: +i, step: 'cover' }; draw(); },
+    pshow() { page.step = 'show'; draw(); },
+    phide() { S.players[page.pass].saw = true; page.step = 'done'; save(); draw(); },
+    pvote() { const v = [...document.querySelectorAll('[name=sv]:checked')].map(x => x.value), k = answers().length;
+      if (v.length !== k) return $('#err').textContent = k > 1 ? `لازم تختار ${ar(k)} بالظبط.` : 'اختار واحد الأول.';
+      S.players[page.pass].vote = v; page.step = 'done'; save(); draw(); },
+    pback() { page = null; draw(); },
+    shuffle() { deal(); change(); },
+    start() {
+      const used = S.players.map(p => p.role), c = kase();
+      if (new Set(used).size < used.length) return $('#err').textContent = 'في اتنين واخدين نفس الدور.';
+      if (c.roles.some((r, i) => !r.opt && !used.includes(i))) return $('#err').textContent = 'في دور أساسي مش متوزع: ' + c.roles.filter((r, i) => !r.opt && !used.includes(i)).map(r => r.name).join('، ');
+      S.phase = 'play'; change();
+    },
+    hint() { if (S.hint < kase().hints.length) { S.hint++; change(); } },
+    vote() { S.players.forEach(p => p.vote = null); S.phase = 'vote'; change(); },
+    revote() { S.players.forEach(p => p.vote = null); S.backup = true; S.round = 2; change(); },
+    reveal() { S.phase = 'reveal'; change(); },
+    free(i, b) { if (sure(b)) { S.players[i].tok = null; change(); } },
+    new(i, b) { if (S.phase === 'reveal' || sure(b)) { S.names = S.players.map(p => p.n); S.phase = 'home'; change(); } },
+    async share() { const url = link(); try { if (navigator.share) await navigator.share({ title: 'مين الجاني؟', url }); else { await navigator.clipboard.writeText(url); net('اللينك اتنسخ'); setTimeout(() => net(''), 2000); } } catch (e) { if (e.name !== 'AbortError') $('#link').innerHTML = `<input readonly aria-label="اللينك" value="${esc(url)}">`; } }
+  };
+  $('#app').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) acts[b.dataset.a](b.dataset.i, b); });
+  $('#app').addEventListener('change', e => { if (e.target.dataset.role) { S.players[e.target.dataset.role].role = +e.target.value; save(); $('#err').textContent = ''; } });
+  $('#app').addEventListener('focusout', () => setTimeout(() => dirty && draw(true), 50));
+  draw(); connect(); if (S.code) wake();
+}
+
+/* ================= اللاعب ================= */
+function Player(code) {
+  const key = 'mm_tok_' + code, tok = store.get(key) || rid(24); store.set(key, tok);
+  let peer, conn, seen = 0, started = 0, V = null, shown = false, page = null, picks = [], last = '';
+  const say = m => { try { if (conn && conn.open) { conn.send({ ...m, tok }); return true; } } catch {} net('مش متصل دلوقتي، استنى ثانية وجرب تاني'); return false; };
+  function connect() {
+    started = Date.now(); if (peer) { const p = peer; peer = null; p.destroy(); }
+    net(V ? 'الاتصال قطع، بنرجعك...' : 'بنوصلك بالأوضة...');
+    const me = peer = new Peer(PEER_OPTS);
+    me.on('open', () => {
+      if (peer !== me) return;
+      const c = conn = me.connect(hostId(code), { reliable: true });
+      c.on('open', () => { c.send({ t: 'ping', tok }); });
+      c.on('data', m => { if (c !== conn) return; seen = Date.now(); net(''); if (m.t === 'view') got(m); });
+      c.on('close', () => { if (c === conn) seen = 0; });
+    });
+    me.on('error', e => { if (peer !== me) return; seen = 0; net(e.type === 'peer-unavailable' ? 'الهوست مش فاتح الأوضة دلوقتي. خليك هنا، هندخلك لوحدنا.' : 'مش عارفين نوصل. اتأكد من النت، بنحاول تاني...'); });
+  }
+  setInterval(() => {
+    const alive = Date.now() - seen < 11000;
+    if (alive) { try { conn.send({ t: 'ping', tok }); } catch {} } else if (Date.now() - started > (seen ? 4000 : 9000)) connect();
+  }, 3000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wake(); if (Date.now() - seen > 8000 && Date.now() - started > 3000) connect(); } });
+
+  function got(v) {
+    const j = JSON.stringify(v); if (j === last) return; last = j;
+    if (!V || V.phase !== v.phase || V.gid !== v.gid || V.round !== v.round) { picks = v.vote || []; page = null; if (V && V.gid !== v.gid) shown = false; }
+    V = v; draw();
+  }
+  const cardBox = () => `<div class="card">${shown ? cardHTML(V.card) + '<button class="alt" data-a="card">اخفي الكارت</button>' : '<h2>كارتك السري</h2><p>اتأكد إن محدش باصص على موبايلك.</p><button data-a="card">وريني الكارت</button>'}</div>`;
+  const story = () => `<details class="card" data-k="story"><summary>القصة والشخصيات</summary><p>${esc(V.intro)}</p><ul>${V.cast.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>`;
+  function draw() {
+    const open = [...document.querySelectorAll('details[open]')].map(d => d.dataset.k);
+    let h;
+    if (page === 'rules') h = RULES + '<button data-a="back">رجوع</button>';
+    else if (!V || V.phase === 'wait') h = '<h1>مين الجاني؟</h1><div class="card"><p>استنى الهوست يجهز القضية. خلي الصفحة مفتوحة.</p></div>';
+    else if (V.names) h = `<h1>${esc(V.title)}</h1><div class="card"><h2>إنت مين؟</h2>${V.names.map(n => `<button class="alt" data-a="claim" data-i="${n.i}" ${n.taken ? 'disabled' : ''}>${esc(n.n)}${n.taken ? ' (دخل)' : ''}</button>`).join('')}</div>`;
+    else if (V.phase === 'lobby') h = `<h1>أهلاً ${esc(V.name)}</h1><div class="card"><h2>${esc(V.title)}</h2><p>${esc(V.intro)}</p><p><b>استنى الهوست يوزع الكروت.</b></p></div>`;
+    else if (V.phase === 'play') h = `<h1>${esc(V.title)}</h1>${hintsHTML(V.hints)}${cardBox()}${story()}`;
+    else if (V.phase === 'vote') h = `<h1>صوّت</h1><div class="card">${V.round > 1 ? '<p class="bad">إعادة تصويت: الاتهام الأول ماكانش صح أو كان تعادل. بصوا على الدليل الاحتياطي.</p>' : ''}${V.vote ? `<h2>صوتك وصل</h2><p>${V.vote.map(x => esc(V.options.find(o => o.id === x).label)).join(' + ')}</p><p class="mut">تقدر تغيره لحد ما الهوست يكشف.</p>` : ''}
+      <h2>${V.picks > 1 ? `اختار ${ar(V.picks)}` : 'مين الجاني؟'}</h2>${V.options.map(o => `<label class="pick"><input type="${V.picks > 1 ? 'checkbox' : 'radio'}" name="v" value="${o.id}" ${picks.includes(o.id) ? 'checked' : ''}>${esc(o.label)}</label>`).join('')}<button data-a="vote" ${picks.length === V.picks ? '' : 'disabled'}>${V.vote ? 'غيّر صوتي' : 'ابعت صوتي'}</button></div>${hintsHTML(V.hints)}${cardBox()}${story()}`;
+    else h = `<h1>الحقيقة</h1>${resultHTML(V.result)}${cardBox()}`;
+    $('#app').innerHTML = h + (page ? '' : '<button class="alt" data-a="rules">القواعد</button>');
+    document.querySelectorAll('details').forEach(d => d.open = open.includes(d.dataset.k));
+  }
+  $('#app').addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return; wake();
+    const a = b.dataset.a;
+    if (a === 'rules') page = 'rules'; if (a === 'back') page = null; if (a === 'card') shown = !shown;
+    if (a === 'claim') return say({ t: 'claim', i: +b.dataset.i });
+    if (a === 'vote') return say({ t: 'vote', v: picks });
+    draw();
+  });
+  $('#app').addEventListener('change', e => {
+    if (e.target.name !== 'v') return;
+    if (V.picks === 1) picks = [e.target.value]; else if (e.target.checked) picks = [...picks, e.target.value].slice(-V.picks); else picks = picks.filter(x => x !== e.target.value);
+    document.querySelectorAll('[name=v]').forEach(i => i.checked = picks.includes(i.value));
+    $('[data-a=vote]').disabled = picks.length !== V.picks;
+  });
+  draw(); connect();
+}
+const room = (location.hash.match(/r=([a-z0-9]{10})/) || [])[1];
+window.addEventListener('hashchange', () => location.reload());
+room ? Player(room) : Host();

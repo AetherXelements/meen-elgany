@@ -1,0 +1,73 @@
+// node test/e2e.js local | peer
+const { chromium, devices } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
+const MODE = process.argv[2] || 'local', PORT = MODE === 'local' ? 8080 : 8081, BASE = `http://localhost:${PORT}/`;
+const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
+const cases = new Function(fs.readFileSync(path.join(__dirname, '../src/cases.js'), 'utf8') + ';return CASES')();
+let child, H, P = [];
+const end = c => { if (child) child.kill(); process.exit(c); };
+(async () => {
+  for (const c of cases) {
+    const g = c.roles.map((r, i) => r.guilty ? i : -1).filter(i => i >= 0), n = c.answers.filter(a => typeof a === 'number');
+    ok(c.roles.filter(r => !r.opt).length === 4 && c.roles.length === 6 && c.hints.length === 4 && c.backup && c.truth && JSON.stringify(g) === JSON.stringify(n) && !g.some(i => c.roles[i].opt), 'case data ' + c.id);
+    const pub = [c.intro, c.backup, c.truth, ...c.hints, ...c.roles.filter(r => !r.opt).flatMap(r => [r.secret, r.defense, ...r.knows])].join(' ');
+    c.roles.filter(r => r.opt).forEach(o => pub.includes(o.name) && console.log('  note: optional role mentioned:', c.id, o.name));
+  }
+  if (MODE === 'local') { child = spawn('node', [path.join(__dirname, '../dist/mystery-local.js')], { env: { ...process.env, PORT }, stdio: 'inherit' }); await new Promise(r => setTimeout(r, 1200)); }
+  else {
+    require('peer').PeerServer({ port: 9000, path: '/', host: '0.0.0.0' });
+    http.createServer((q, s) => { s.setHeader('content-type', 'text/html'); s.end(fs.readFileSync(path.join(__dirname, '../dist/index.html'))); }).listen(PORT);
+  }
+  const b = await chromium.launch(), errs = [];
+  const mk = async d => {
+    const c = await b.newContext({ ...devices[d] });
+    if (MODE === 'peer') await c.addInitScript(() => { window.MM_PEER = { host: 'localhost', port: 9000, path: '/', secure: false, config: { iceServers: [] } }; });
+    const p = await c.newPage(); p.setDefaultTimeout(20000);
+    p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept()); return p;
+  };
+  H = await mk('Pixel 7'); await H.goto(BASE);
+  const names = ['منى', 'علي', '<b>x</b>', 'نور'];
+  for (let i = 0; i < 4; i++) P.push(await mk(i % 2 ? 'iPhone 13' : 'Pixel 7'));
+  const st = () => H.evaluate(() => JSON.parse(localStorage.mm_host));
+  const allOn = () => H.waitForFunction(() => document.querySelectorAll('.row .ok').length === 4, null, { timeout: 45000 });
+  const play = async (id, first) => {
+    await H.click(`[data-a=case][data-i=${id}]`);
+    const inp = await H.$$('[data-n]'); for (let i = 0; i < inp.length; i++) await inp[i].fill(names[i] || '');
+    await H.click('[data-a=open]');
+    if (first) { const url = BASE + '#r=' + (await st()).code; for (const p of P) await p.goto(url); for (let i = 0; i < 4; i++) await P[i].click(`[data-a=claim][data-i="${i}"]`); }
+    await allOn();
+  };
+  const c = cases[0];
+  await play('ring', true); ok(true, '4 phones joined');
+  await H.screenshot({ path: __dirname + '/lobby.png' });
+  await H.click('[data-a=start]'); for (const p of P) await p.click('[data-a=card]');
+  const S = await st();
+  for (let i = 0; i < 4; i++) {
+    const t = await P[i].innerText('#app'), r = c.roles[S.players[i].role];
+    ok(t.includes(r.secret) && t.includes(r.defense) && t.includes('إنت الجاني') === !!r.guilty, `player ${i} sees own card`);
+    ok(!c.roles.some(q => q !== r && t.includes(q.secret)) && !t.includes(c.truth), `player ${i} sees no other secret`);
+  }
+  await P[0].screenshot({ path: __dirname + '/card.png', fullPage: true });
+  await H.screenshot({ path: __dirname + '/host.png' });
+  const t0 = Date.now(); await H.click('[data-a=hint]'); await Promise.all(P.map(p => p.getByText(c.hints[0]).waitFor())); ok(true, `hint on all phones in ${Date.now() - t0}ms`);
+  await P[1].reload(); await P[1].getByText(c.hints[0]).waitFor(); ok(true, 'player refresh keeps seat');
+  await H.reload(); await H.waitForTimeout(500); await allOn(); ok(true, 'host refresh: all reconnect');
+  await H.click('[data-a=hint]'); await Promise.all(P.map(p => p.getByText(c.hints[1]).waitFor())); ok(true, 'hint after host refresh');
+  const X = await mk('Pixel 7'); await X.goto(P[0].url()); await X.getByText('إنت مين؟').waitFor();
+  ok(await X.locator('[data-a=claim]:not([disabled])').count() === 0 && !(await X.innerText('#app')).includes(c.hints[0]), 'extra phone gets no seat or hints'); await X.close();
+  const vote = async (p, ids) => { await p.locator('[data-a=vote]').waitFor(); for (const v of ids) await p.check(`[name=v][value="${v}"]`); await p.click('[data-a=vote]'); await p.getByText('صوتك وصل').waitFor(); };
+  await H.click('[data-a=vote]'); for (const p of P) await vote(p, ['r1']);
+  await H.getByText('صوّت ٤ من ٤').waitFor(); ok(!(await P[0].innerText('#app')).includes('التصويت لحد'), 'verdict hidden from players');
+  await H.click('[data-a=revote]'); for (const p of P) await p.getByText(c.backup).waitFor(); ok(true, 'backup hint + revote');
+  for (const p of P) await vote(p, ['r0']); await H.getByText('صوّت ٤ من ٤').waitFor();
+  await H.click('[data-a=reveal]'); for (const p of P) await p.getByText('مسكتوها صح!').waitFor(); ok((await P[0].innerText('#app')).includes(c.truth), 'reveal on all phones');
+  for (const k of cases.slice(1)) {
+    await H.click('[data-a=new]'); await play(k.id, false); await H.click('[data-a=start]');
+    for (let i = 0; i < 4; i++) await H.click('[data-a=hint]');
+    await H.click('[data-a=vote]'); const a = k.answers.map(x => typeof x === 'number' ? 'r' + x : x);
+    for (const p of P) await vote(p, a); await H.getByText('صوّت ٤ من ٤').waitFor(); await H.click('[data-a=reveal]');
+    await Promise.all(P.map(p => p.getByText('مسكتوها صح!').waitFor())); ok(true, 'full game ' + k.id);
+  }
+  ok(await P[0].evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
+  ok(!errs.length, 'no page errors ' + errs.join('|')); await b.close(); end(process.exitCode || 0);
+})().catch(async e => { console.log('FAIL', e.message); try { console.log('HOST:', (await H.innerText('body')).slice(0, 400)); console.log('P0:', (await P[0].innerText('body')).slice(0, 300)); } catch {} end(1); });

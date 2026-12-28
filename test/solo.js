@@ -1,0 +1,14 @@
+const {chromium,devices}=require('playwright'),fs=require('fs'),http=require('http');
+const cases=new Function(fs.readFileSync(__dirname+'/../src/cases.js','utf8')+';return CASES')();
+const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)process.exitCode=1};
+(async()=>{const b=await chromium.launch();const errs=[];
+http.createServer((q,s)=>{s.setHeader('content-type','text/html');s.end(q.url=='/'?'<iframe sandbox="allow-scripts allow-same-origin" style="border:0;width:100%;height:95vh" src="/g"></iframe>':fs.readFileSync(__dirname+'/../dist/one/index.html'))}).listen(8099);
+const pg=await(await b.newContext(devices['iPhone 13'])).newPage();pg.setDefaultTimeout(8000);pg.on('pageerror',e=>errs.push(e.message));
+await pg.goto('http://localhost:8099/');const p=pg.frameLocator('iframe');const click=s=>p.locator(s).first().click();
+for(const c of cases){for(const n of [4,6]){await click(`[data-a=case][data-i=${c.id}]`);for(let i=0;i<6;i++)await p.locator(`[data-n="${i}"]`).fill(i<n?'لاعب'+i:'');
+await click('[data-a=open]');await click('[data-a=start]');let secrets=0;
+for(let i=0;i<n;i++){await click(`[data-a=pass][data-i="${i}"]`);const cov=await p.locator('#app').innerText();if(c.roles.some(r=>cov.includes(r.secret)))ok(false,'cover leaks');await click('[data-a=pshow]');const t=await p.locator('#app').innerText();if(c.roles.filter(r=>t.includes(r.secret)).length===1&&!t.includes(c.truth))secrets++;await click('[data-a=phide]');await click('[data-a=pback]')}
+for(let i=0;i<4;i++)await click('[data-a=hint]');await click('[data-a=hints]');await click('[data-a=back]');await click('[data-a=vote]');
+for(let i=0;i<n;i++){await click(`[data-a=pass][data-i="${i}"]`);await click('[data-a=pshow]');for(const a of c.answers)await p.locator(`[name=sv][value="${typeof a=='number'?'r'+a:a}"]`).check();await click('[data-a=pvote]');await click('[data-a=pback]')}
+await click('[data-a=reveal]');const t=await p.locator('#app').innerText();ok(secrets===n&&t.includes('مسكتوها صح!'),`one phone: ${c.id} with ${n}`);await click('[data-a=new]')}}
+ok(!errs.length,'no errors '+errs);await b.close();process.exit()})().catch(e=>{console.log('FAIL',e.message.slice(0,600));process.exit(1)})
