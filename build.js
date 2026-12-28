@@ -2,7 +2,7 @@ const fs=require('fs');const r=f=>fs.readFileSync(__dirname+'/'+f,'utf8');
 const safe=s=>s.replace(/<\/script/gi,'<\\/script').replace(/^\/\/# sourceMappingURL.*$/gm,'');
 let h=r('src/template.html');
 for(const [k,f] of [['QR','node_modules/qrcode-generator/dist/qrcode.js'],['PEER','node_modules/peerjs/dist/peerjs.min.js'],['LAN','src/lan.js'],['CASES','src/cases.js'],['APP','src/app.js']]) h=h.replace('/*'+k+'*/',()=>safe(r(f)));
-fs.writeFileSync(__dirname+'/dist/index.html',h);
+fs.mkdirSync(__dirname+'/dist',{recursive:true});fs.writeFileSync(__dirname+'/dist/index.html',h);fs.writeFileSync(__dirname+'/index.html',h);
 // نسخة الموبايل الواحد: من غير اتصال
 let one=r('src/template.html').replace('<title>مين الجاني؟</title>',()=>'<title>مين الجاني؟</title>\n<meta name="claude:search" content="لعبة جرائم وألغاز بالمصري (murder mystery party game) على موبايل واحد. الهوست بيختار قضية ويكتب الأسماء، والموبايل بيلف على اللاعيبة، كل واحد يشوف كارته ويصوّت في السر. كروت بسيطة من غير رسوم.">')
  .replace('<script>/*QR*/</script>\n<script>/*PEER*/</script>\n<script>/*LAN*/</script>',()=>'<script>window.MM_SOLO=1;</script>').replace('/*CASES*/',()=>r('src/cases.js')).replace('/*APP*/',()=>r('src/app.js'));
