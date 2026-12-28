@@ -57,7 +57,7 @@ const end = c => { if (child) child.kill(); process.exit(c); };
   await H.click('[data-a=revote]'); for (const p of P) await p.getByText(c.backup).waitFor(); ok(true, 'backup hint + revote');
   for (const p of P) await vote(p, ['r' + c.answers[0]]); await H.getByText('صوّت ٥ من ٥').waitFor();
   await H.click('[data-a=reveal]'); for (const p of P) await p.getByText('مسكتوها صح!').waitFor(); ok((await P[0].innerText('#app')).includes(c.truth), 'reveal on all phones');
-  for (const k of cases.slice(1).filter((_, i) => i % OF === SH)) {
+  for (const k of cases.slice(1).filter(k => !k.codes).filter((_, i) => i % OF === SH)) {
     await H.click('[data-a=new]'); await play(k.id, false); await H.click('[data-a=start]');
     const pl = (await st()).players, roleOf = i => k.roles[pl[i].role];
     for (const p of P) if (await p.getByText('وريني الكارت').count()) await p.click('[data-a=card]');

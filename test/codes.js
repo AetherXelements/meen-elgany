@@ -1,0 +1,29 @@
+// قضية الأكواد: node test/codes.js relay | peer | solo   (U = لينك الموقع لو عايز تجرب اللايف)
+const {chromium,devices}=require('playwright'),http=require('http'),fs=require('fs');const M=process.argv[2]||'peer',U=process.env.U;
+const k=new Function(fs.readFileSync(__dirname+'/../src/cases.js','utf8')+';return CASES')().find(c=>c.codes);
+const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+M+': '+m);if(!c)process.exitCode=1};const norm=t=>t.replace(/\s+/g,' ').trim();
+(async()=>{const errs=[],port={relay:8201,peer:8202,solo:8203}[M];
+http.createServer((q,s)=>{s.setHeader('content-type','text/html');s.end(fs.readFileSync(__dirname+(M==='solo'?'/../dist/one/index.html':'/../dist/index.html')))}).listen(port);
+if(M==='peer'&&!U)require('peer').PeerServer({port:9202,path:'/',host:'0.0.0.0'});
+if(M==='relay'){const{Aedes}=require('aedes'),ws=require('ws'),a=Aedes.createBroker?await Aedes.createBroker():new Aedes(),sv=http.createServer();new ws.WebSocketServer({server:sv,handleProtocols:()=>'mqtt'}).on('connection',c=>a.handle(ws.createWebSocketStream(c)));sv.listen(9201)}
+const b=await chromium.launch(U?{proxy:{server:process.env.HTTPS_PROXY}}:{});const mk=async d=>{const c=await b.newContext(devices[d]);if(!U)await c.addInitScript(m=>{if(m==='relay'){window.MM_NOPEER=1;window.MM_BROKERS=['ws://localhost:9201/']}else{window.MM_BROKERS=[];window.MM_PEER={host:'localhost',port:9202,path:'/',secure:false,config:{iceServers:[]}}}},M);const p=await c.newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>errs.push(e.message));return p};
+const base=U||`http://localhost:${port}/`,H=await mk('Pixel 7');await H.goto(base);
+const seats=[];for(let g=0;g<4;g++){await H.click('[data-a=case][data-i=lastdance]');for(let i=0;i<5;i++)await H.fill(`[data-n="${i}"]`,'ل'+i);await H.click('[data-a=open]');seats.push(await H.evaluate(()=>JSON.parse(localStorage.mm_host).players.map(p=>p.role).join('')));if(g<3){await H.click('[data-a=new]');await H.click('[data-a=new]')}}
+ok(new Set(seats).size>1&&seats.every(x=>[...x].sort().join('')==='01234'),'cards dealt randomly '+seats);const roles=[...seats[3]].map(Number);
+ok(await H.locator('details[data-k=slips]').count()===1,'hiding places on host screen');
+if(M==='solo'){await H.click('[data-a=start]');for(let i=0;i<5;i++){await H.click(`[data-a=pass][data-i="${i}"]`).catch(()=>{});if(!await H.locator('[data-a=pshow]').count()){ok(false,'no pass button');break}await H.click('[data-a=pshow]');const t=norm(await H.innerText('#app'));ok(t.includes(norm(k.roles[roles[i]].card)),'card '+i);await H.click('[data-a=phide]');await H.click('[data-a=pback]')}
+for(let r=1;r<=5;r++){for(const c of k.codes.filter(c=>c.round===r)){await H.fill('[data-code]',c.code.toLowerCase());await H.click('[data-a=code]');await H.getByText('اتفتح للكل!').waitFor()}if(r<5)await H.click('[data-a=round]')}
+await H.click('[data-a=hints]');const t=await H.innerText('#app');ok(k.codes.every(c=>t.includes(c.text)&&!t.includes(c.place)),'13 clues, no places');await H.click('[data-a=back]');await H.click('[data-a=vote]');for(let i=0;i<5;i++){await H.click(`[data-a=pass][data-i="${i}"]`);await H.click('[data-a=pshow]');await H.check('[name=sv][value=r3]');await H.click('[data-a=pvote]');await H.click('[data-a=pback]')}await H.click('[data-a=reveal]');ok((await H.innerText('#app')).includes('مسكتوها صح!'),'plays to the end')}
+else{const code=await H.evaluate(()=>JSON.parse(localStorage.mm_host).code),P=[];for(let i=0;i<5;i++)P.push(await mk(i%2?'iPhone 13':'Pixel 7'));await Promise.all(P.map(async(p,i)=>{await p.goto(base+'#r='+code);await p.click(`[data-a=claim][data-i="${i}"]`)}));
+await P[0].getByText(k.intro).first().waitFor();ok(true,'setup shown before cards');await H.waitForFunction(()=>document.querySelectorAll('.row .ok').length===5);await H.click('[data-a=start]');
+for(let i=0;i<5;i++){const p=P[i];await p.click('[data-a=card]');const t=norm(await p.innerText('#app'));ok(t.includes(norm(k.roles[roles[i]].card))&&k.roles.every((q,j)=>j===roles[i]||!t.includes(norm(q.card).slice(20,120))),'phone '+i+' only its own card');}
+const tr=async(p,c,m)=>{await p.fill('[data-code]',c);await p.click('[data-a=code]');await p.getByText(m).waitFor()};
+await tr(P[0],'ZZ9','مش موجود');await tr(P[0],'SL1','لسه وقته ماجاش');ok(!(await P[0].innerText('#app')).includes(k.codes[12].text),'wrong and early codes give nothing');
+await P[3].fill('[data-code]','HALF');let n=0;
+for(let r=1;r<=5;r++){for(const c of k.codes.filter(c=>c.round===r)){const p=P[n%3];await tr(p,n%2?' '+c.code.toLowerCase()+' ':c.code,'اتفتح للكل!');await Promise.all(P.map(q=>q.getByText(c.text).waitFor()));n++}if(r<5)await H.click('[data-a=round]')}
+ok(n===13,'13 codes open on all 5 phones');ok(await P[3].inputValue('[data-code]')==='HALF','typing is kept when others open a clue');await tr(P[1],'k1','مفتوح خلاص');
+for(const p of P){const t=await p.evaluate(()=>document.body.innerText);if(k.codes.some(c=>c.place.length>5&&!k.roles.some(r=>r.card.includes(c.place))&&t.includes(c.place))||t.includes(k.truth))ok(false,'place or solution leaked')}
+await P[2].reload();await P[2].getByText(k.codes[12].text).waitFor();await H.reload();await H.waitForFunction(()=>document.querySelectorAll('.row .ok').length>=5,null,{timeout:40000});ok(true,'refresh keeps cards and clues');
+await P[0].screenshot({path:__dirname+'/lp.png'});await H.screenshot({path:__dirname+'/lh.png',fullPage:true});
+await H.click('[data-a=vote]');for(const p of P){await p.check('[name=v][value=r3]');await p.click('[data-a=vote]');await p.getByText('صوتك وصل').waitFor()}await H.click('[data-a=reveal]');await Promise.all(P.map(p=>p.getByText('مسكتوها صح!').waitFor()));ok(true,'plays to the end')}
+ok(!errs.length,'no page errors '+errs);await b.close();process.exit()})().catch(e=>{console.log('FAIL',M,e.message.slice(0,500));process.exit(1)})

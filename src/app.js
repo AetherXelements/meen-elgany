@@ -36,7 +36,10 @@ const RULES = `<div class="card"><h2>القواعد العامة</h2><ul>
 <li><b>قاعدة خاصة بالقضية:</b> لو القضية ليها قاعدة خاصة، بتظهر للكل قبل ما اللعب يبدأ.</li>
 <li><b>المكسب:</b> لو التصويت طلع صح الأبرياء كسبوا. لو غلط الجاني كسب، ولو مفيش جاني يبقى محدش كسب.</li></ul></div>`;
 
-const cardHTML = c => `<h2>${esc(c.name)}</h2><p class="mut">${esc(c.job)}</p>
+const normCode = t => String(t || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 12);
+const codeBox = msg => `<div class="card"><h2>لقيت ورقة؟</h2><p>اكتب الكود اللي عليها، والدليل هيتفتح للكل.</p><input data-code maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" aria-label="الكود" placeholder="مثلاً: X9"><p role="status" data-codemsg><b>${esc(msg || '')}</b></p><button data-a="code">افتح الدليل</button></div>`;
+const keepCode = f => { const a = $('[data-code]'), v = a ? a.value : '', on = a && document.activeElement === a; f(); const b = $('[data-code]'); if (b) { b.value = v; if (on) b.focus({ preventScroll: true }); } };
+const cardHTML = c => c.card ? `<h2>${esc(c.name)}، ${esc(c.job)}</h2><p class="full">${esc(c.card)}</p>` : `<h2>${esc(c.name)}</h2><p class="mut">${esc(c.job)}</p>
 <p class="who ${c.guilty ? 'g' : ''}">${c.det ? 'إنت المحقق' : c.guilty ? 'إنت الجاني' : 'إنت مش الجاني'}</p>
 ${c.crime ? `<h3>جريمتك (ماتقولهاش لحد)</h3><p>${esc(c.crime)}</p>` : ''}${c.help ? `<h3>موقفك من المحقق</h3><p><b>${esc(c.help)}</b></p>` : ''}${c.goal ? `<h3>هدفك الخاص</h3><p><b>${esc(c.goal)}</b></p>` : ''}<h3>سرك الشخصي</h3><p>${esc(c.secret)}</p>${c.telling ? '<p class="bad">قول سرك دلوقتي للناس.</p>' : ''}<h3>اللي تعرفه</h3><ul>${c.knows.map(k => `<li>${esc(k)}</li>`).join('')}</ul>${(c.late || []).some(Boolean) ? `<h3>معلومات سرية وصلتلك</h3><ul>${c.late.filter(Boolean).map(k => `<li><b>${esc(k)}</b></li>`).join('')}</ul>` : ''}<h3>${c.det ? 'ابدأ بـ' : 'دفاعك'}</h3><p>${esc(c.defense)}</p>`;
 const goneHTML = g => g && g.length ? `<div class="card"><p class="bad">خرج من اللعبة: ${g.map(esc).join('، ')}</p></div>` : '';
@@ -55,7 +58,7 @@ function Host() {
   const det = () => detOf(kase()) >= 0;
   const voters = () => S.players.filter(p => !isOut(p) && (!det() || who(p).det));
   const telling = p => { const n = who(p).tell; return !!n && S.hint >= n; };
-  const cardOf = p => { const { name, job, secret, knows, defense, guilty, goal, late, crime, help, det } = who(p); return { name, job, secret, knows, defense, guilty, goal, crime, help, det, telling: telling(p), late: (late || []).slice(0, S.hint).filter(Boolean) }; };
+  const cardOf = p => { if (who(p).card) { const { name, job, card, guilty } = who(p); return { name, job, card, guilty, late: [] }; } const { name, job, secret, knows, defense, guilty, goal, late, crime, help, det } = who(p); return { name, job, secret, knows, defense, guilty, goal, crime, help, det, telling: telling(p), late: (late || []).slice(0, S.hint).filter(Boolean) }; };
   const save = () => store.set('mm_host', S);
   const online = p => p.tok && [...conns].some(([c, t]) => t === p.tok && c.open);
   const who = p => kase().roles[p.role];
@@ -70,8 +73,17 @@ function Host() {
     if (t[k] && t[k][1] === top[k - 1][1]) return 'tie';
     return top.every(x => answers().includes(x[2])) ? 'right' : 'wrong';
   }
-  function hintList() { return [...kase().hints.slice(0, S.hint), ...(S.backup ? ['دليل احتياطي: ' + kase().backup] : [])]; }
-  function result() { const o = options(); return { win: verdict() === 'right', answer: answers().map(a => o.find(x => x.id === a).label), truth: kase().truth, det: det(), secrets: S.players.map(p => [`${who(p).name} (${p.n})`, who(p).secret]), tally: tally().map(x => x.slice(0, 2)) }; }
+  const coded = () => kase().codes || null;
+  function useCode(raw, force) {
+    const v = normCode(raw), c = (coded() || []).find(x => normCode(x.code) === v); S.found = S.found || [];
+    if (!v) return 'اكتب الكود الأول.';
+    if (!c) return 'الكود ده مش موجود. راجع الورقة.';
+    if (S.found.includes(c.code)) return 'الدليل ده مفتوح خلاص.';
+    if (!force && c.round > (S.rnd || 1)) return 'الكود ده لسه وقته ماجاش. احتفظ بالورقة.';
+    S.found.push(c.code); return 'اتفتح للكل!';
+  }
+  function hintList() { if (coded()) return (S.found || []).map(k => coded().find(c => c.code === k)).filter(Boolean).map(c => `${c.code}: ${c.text}`); return [...kase().hints.slice(0, S.hint), ...(S.backup && kase().backup ? ['دليل احتياطي: ' + kase().backup] : [])]; }
+  function result() { const o = options(); return { win: verdict() === 'right', answer: answers().map(a => o.find(x => x.id === a).label), truth: kase().truth, det: det(), secrets: S.players.map(p => [`${who(p).name} (${p.n})`, who(p).secret]).filter(x => x[1]), tally: tally().map(x => x.slice(0, 2)) }; }
 
   // اللي بيتبعت للاعب: كارته هو بس
   function view(tok) {
@@ -84,6 +96,7 @@ function Host() {
     if (S.phase === 'lobby') return v;
     v.card = cardOf(p); v.out = isOut(p); v.gone = S.players.filter(isOut).map(q => `${who(q).name} (${q.n})`); v.gid = S.gid; v.hints = hintList();
     v.cast = S.players.map(q => `${who(q).name}، ${who(q).job} (${q.n})`);
+    if (coded()) v.codes = { r: S.rnd || 1, of: kase().rounds.length };
     if (det()) v.det = who(p).det ? 'me' : (S.players.find(q => who(q).det) || {}).n;
     if (S.phase === 'vote') Object.assign(v, det() && !who(p).det ? {} : { options: options(), picks: det() ? 0 : answers().length, vote: p.vote, round: S.round });
     if (S.phase === 'reveal') v.result = result();
@@ -128,6 +141,7 @@ function Host() {
       const p = S.players[m.i];
       if (p && !p.tok && !S.players.some(q => q.tok === m.tok)) p.tok = m.tok;
     }
+    if (m.t === 'code' && S.phase === 'play' && coded() && S.players.some(q => q.tok === m.tok)) { const n = (S.found || []).length, msg = useCode(m.v); c.send({ t: 'code', msg, ok: S.found.length > n }); if (S.found.length > n) { save(); push(); draw(true); } return; }
     if (m.t === 'vote' && S.phase === 'vote') {
       const p = S.players.find(q => q.tok === m.tok), ids = options().map(o => o.id);
       const v = Array.isArray(m.v) ? [...new Set(m.v)].filter(x => ids.includes(x)) : [];
@@ -151,7 +165,10 @@ function Host() {
 
   const casts = () => `<div class="card"><h2>الكروت كلها</h2>${S.players.map((p, i) => `<details data-k="c${i}"><summary>${esc(p.n)}: ${esc(who(p).name)} ${who(p).guilty ? '<span class="bad">(الجاني)</span>' : ''}</summary>${cardHTML(who(p))}</details>`).join('')}
     <details data-k="truth"><summary>الحقيقة</summary><p>${esc(kase().truth)}</p></details>
-    <details data-k="hints"><summary>كل الأدلة</summary><ul>${kase().hints.map(h => `<li>${esc(h)}</li>`).join('')}<li>احتياطي: ${esc(kase().backup)}</li></ul></details></div>`;
+    <details data-k="hints"><summary>كل الأدلة</summary><ul>${(coded() ? coded().map(c => c.code + ': ' + c.text) : kase().hints).map(h => `<li>${esc(h)}</li>`).join('')}${kase().backup ? `<li>احتياطي: ${esc(kase().backup)}</li>` : ''}</ul></details></div>`;
+  const slips = () => `<details class="card" data-k="slips"><summary>أماكن الورق (ليك إنت بس)</summary><p>اكتب كل كود على ورقة وخبيها في مكانها قبل اللعب.</p>${kase().rounds.map((n, i) => `<h3>الجولة ${ar(i + 1)}: ${esc(n)}</h3>${coded().filter(c => c.round === i + 1).map(c => `<div class="row"><span><b dir="ltr">${esc(c.code)}</b>: ${esc(c.place)}</span>${S.phase === 'play' ? ((S.found || []).includes(c.code) ? '<span class="ok">اتفتح</span>' : `<button class="alt sm" data-a="ucode" data-i="${esc(c.code)}">افتحه</button>`) : ''}</div>`).join('')}`).join('')}</details>`;
+  let codeMsg = '';
+  const codeHost = () => { const r = S.rnd || 1, n = kase().rounds.length; return `<div class="card"><h2>الجولة ${ar(r)} من ${ar(n)}</h2><p>${esc(kase().rounds[r - 1])}</p><p class="mut">اتفتح ${ar((S.found || []).length)} من ${ar(coded().length)} أدلة. أكواد الجولات الجاية مقفولة.</p>${r < n ? `<button data-a="round">ابدأ الجولة ${ar(r + 1)}</button>` : ''}${S.solo && (S.found || []).length ? '<button class="alt" data-a="hints">اعرض الأدلة للناس</button>' : ''}<button class="red" data-a="vote">ابدأ التصويت</button></div>${codeBox(codeMsg)}${slips()}`; };
   const people = () => `<div class="card"><h2>اللاعيبة</h2>${S.players.map((p, i) => `<div class="row"><span>${esc(p.n)}</span><span class="${online(p) ? 'ok' : 'bad'}">${online(p) ? 'متصل' : p.tok ? 'فصل، بيرجع لوحده' : 'لسه مادخلش'}</span>${p.tok ? `<button class="alt sm" data-a="free" data-i="${i}">فك الاسم</button>` : ''}</div>`).join('')}</div>`;
   const link = () => (window.MM_BASE || location.href.split('#')[0]) + '#r=' + S.code;
   const invite = () => { const q = qrcode(0, 'M'); q.addData(link()); q.make(); return `<div id="qr">${q.createSvgTag({ cellSize: 4, margin: 8, scalable: true })}</div><button class="alt" data-a="share">ابعت اللينك</button><div id="link"></div>`; };
@@ -171,25 +188,26 @@ function Host() {
       <div class="card"><h2>توزيع الأدوار</h2><p class="mut">متوزعة عشوائي. تقدر تغيرها بإيدك.</p>${S.players.map((p, i) => `<label>${esc(p.n)}<select data-role="${i}">${kase().roles.map((r, j) => `<option value="${j}" ${p.role === j ? 'selected' : ''}>${esc(r.name)}، ${esc(r.job)}${r.det ? ' (المحقق)' : r.guilty ? ' (الجاني)' : ''}</option>`).join('')}</select></label>`).join('')}
       <p id="err" class="bad" role="alert"></p><button class="alt" data-a="shuffle">وزّع عشوائي تاني</button><button data-a="start">ابعت الكروت وابدأ</button></div>${tail}`;
 
+  const homeCard = c => `<div class="card"><h2>${esc(c.title)}</h2>${c.tag ? `<p class="ok">${esc(c.tag)}</p>` : ''}<p class="mut">${c.kind === 'death' ? 'جريمة' : 'سرقة'}، ${esc(c.level)}، ${minP(c) === c.roles.length ? '' : `من ${ar(minP(c))} لـ `}${ar(c.roles.length)} لاعيبة${detOf(c) >= 0 ? '، لاعب واحد محقق' : c.answers.length > 1 ? '، أكتر من جاني' : ''}، ${ar((c.codes || c.hints).length)} ${c.codes ? 'كود مستخبي' : 'أدلة'}</p><p>${esc(c.intro)}</p>${c.rule ? `<p><b>قاعدة خاصة:</b> ${esc(c.rule)}</p>` : ''}<button data-a="case" data-i="${c.id}">العب القضية دي</button></div>`;
   const screens = {
     home: () => `<h1>مين الجاني؟</h1><p>إنت الهوست ومابتلعبش. اختار قضية واكتب الأسماء.</p>
-      ${allCases().filter(c => !L.hide.includes(c.id)).map(c => `<div class="card"><h2>${esc(c.title)}</h2><p class="mut">${c.kind === 'death' ? 'جريمة' : 'سرقة'}، ${esc(c.level)}، من ${ar(minP(c))} لـ ${ar(c.roles.length)} لاعيبة${detOf(c) >= 0 ? '، لاعب واحد محقق' : c.answers.length > 1 ? '، أكتر من جاني' : ''}، ${ar(c.hints.length)} أدلة</p><p>${esc(c.intro)}</p>${c.rule ? `<p><b>قاعدة خاصة:</b> ${esc(c.rule)}</p>` : ''}<button data-a="case" data-i="${c.id}">العب القضية دي</button></div>`).join('')}<button class="alt" data-a="manage">عدّل أو زوّد أو شيل قضايا</button><button class="alt" data-a="rules">القواعد</button>`,
-    setup: () => { const c = kase(); return `<h1>${esc(c.title)}</h1><div class="card"><h2>أسماء اللاعيبة</h2><p class="mut">من ${ar(minP(c))} لـ ${ar(c.roles.length)}. ماتكتبش اسمك، إنت الهوست.</p>
+      ${[['قضايا خاصة', c => c.level === 'خاص'], ['باقي القضايا', c => c.level !== 'خاص']].map(([t, f]) => { const l = allCases().filter(c => !L.hide.includes(c.id) && f(c)); return l.length ? `<h2>${t}</h2>${l.map(homeCard).join('')}` : ''; }).join('')}<button class="alt" data-a="manage">عدّل أو زوّد أو شيل قضايا</button><button class="alt" data-a="rules">القواعد</button>`,
+    setup: () => { const c = kase(); return `<h1>${esc(c.title)}</h1><div class="card"><h2>أسماء اللاعيبة</h2><p class="mut">${minP(c) === c.roles.length ? 'لازم' : `من ${ar(minP(c))} لـ`} ${ar(c.roles.length)}. ماتكتبش اسمك، إنت الهوست.</p>
       ${c.roles.map((r, i) => `<input data-n="${i}" maxlength="24" aria-label="لاعب ${ar(i + 1)}" placeholder="لاعب ${ar(i + 1)}${i >= minP(c) ? ' (اختياري)' : ''}" value="${esc((S.names || [])[i] || '')}">`).join('')}
       <p id="err" class="bad" role="alert"></p><button data-a="open">افتح الأوضة</button><button class="alt" data-a="home">قضية تانية</button></div>`; },
-    lobby: () => `<h1>${esc(kase().title)}</h1><div class="card"><h2>صوّروا الـ QR</h2><p>كل واحد يفتح اللينك ويدوس على اسمه. ماتقفلش الصفحة دي طول اللعب.</p>${invite()}</div>${people()}<button class="alt" data-a="solo">نلعب على موبايل واحد بدل الـ QR</button>${roles()}`,
-    slobby: () => `<h1>${esc(kase().title)}</h1><div class="card"><h2>القصة</h2><p>اقراها للناس بصوت عالي.</p><p>${esc(kase().intro)}</p></div>${ruleHTML(kase().rule)}${roles()}`,
-    play: () => `<h1>${esc(kase().title)}</h1><div class="card"><button data-a="hint" ${S.hint >= kase().hints.length ? 'disabled' : ''}>${S.hint >= kase().hints.length ? 'الأدلة خلصت' : `الدليل الجاي (${ar(S.hint + 1)} من ${ar(kase().hints.length)})`}</button>${S.hint < kase().hints.length ? `<p class="mut">اللي جاي: ${esc(kase().hints[S.hint])}</p>` : ''}${S.solo && S.hint ? '<button class="alt" data-a="hints">اعرض الأدلة للناس</button>' : ''}<button class="red" data-a="vote">${det() ? 'المحقق يقرر' : 'ابدأ التصويت'}</button></div>
+    lobby: () => `<h1>${esc(kase().title)}</h1><div class="card"><h2>صوّروا الـ QR</h2><p>كل واحد يفتح اللينك ويدوس على اسمه. ماتقفلش الصفحة دي طول اللعب.</p>${invite()}</div>${people()}<button class="alt" data-a="solo">نلعب على موبايل واحد بدل الـ QR</button>${coded() ? slips() : ''}${roles()}`,
+    slobby: () => `<h1>${esc(kase().title)}</h1><div class="card"><h2>القصة</h2><p>اقراها للناس بصوت عالي.</p><p>${esc(kase().intro)}</p></div>${ruleHTML(kase().rule)}${coded() ? slips() : ''}${roles()}`,
+    play: () => `<h1>${esc(kase().title)}</h1>${coded() ? codeHost() : `<div class="card"><button data-a="hint" ${S.hint >= kase().hints.length ? 'disabled' : ''}>${S.hint >= kase().hints.length ? 'الأدلة خلصت' : `الدليل الجاي (${ar(S.hint + 1)} من ${ar(kase().hints.length)})`}</button>${S.hint < kase().hints.length ? `<p class="mut">اللي جاي: ${esc(kase().hints[S.hint])}</p>` : ''}${S.solo && S.hint ? '<button class="alt" data-a="hints">اعرض الأدلة للناس</button>' : ''}<button class="red" data-a="vote">${det() ? 'المحقق يقرر' : 'ابدأ التصويت'}</button></div>`}
       ${S.solo ? passList('وريه كارته', p => p.saw) : ''}${tellNote()}${secretNote()}${goneHTML(S.players.filter(isOut).map(p => `${who(p).name} (${p.n})`))}${hintsHTML(hintList())}${S.solo ? '' : people()}${casts()}${S.solo ? '' : `<details class="card" data-k="qr"><summary>QR لحد فصل أو اتأخر</summary>${invite()}</details>`}${tail}`,
     vote: () => { const o = options(), n = voters().filter(p => p.vote).length, v = verdict(), all = n === voters().length;
       return `<h1>التصويت</h1><div class="card"><h2>${det() ? 'المحقق بيقرر' : `صوّت ${ar(n)} من ${ar(voters().length)}`}</h2>${voters().map(p => `<div class="row"><span>${esc(p.n)}${who(p).weight > 1 ? ' (صوته بصوتين)' : ''}</span><span>${p.vote ? p.vote.map(x => esc(o.find(y => y.id === x).label)).join(' + ') : '<span class="mut">لسه</span>'}</span></div>`).join('')}
       ${n ? `<p><b>${{ right: 'التصويت لحد دلوقتي صح.', wrong: 'التصويت لحد دلوقتي غلط.', tie: 'لحد دلوقتي تعادل.', empty: '' }[v]}</b> (إنت بس اللي شايف ده)</p>` : ''}
-      ${S.round === 1 && n && v !== 'right' ? '<button class="alt" data-a="revote">دليل احتياطي وإعادة تصويت</button>' : ''}<button class="red" data-a="reveal" ${n ? '' : 'disabled'}>${all ? 'اكشف الحقيقة' : 'اقفل التصويت واكشف الحقيقة'}</button></div>${S.solo ? passList('خليه يصوّت', p => p.vote) : people()}${casts()}`; },
+      ${S.round === 1 && n && v !== 'right' ? `<button class="alt" data-a="revote">${kase().backup ? 'دليل احتياطي وإعادة تصويت' : 'إعادة تصويت'}</button>` : ''}<button class="red" data-a="reveal" ${n ? '' : 'disabled'}>${all ? 'اكشف الحقيقة' : 'اقفل التصويت واكشف الحقيقة'}</button></div>${S.solo ? passList('خليه يصوّت', p => p.vote) : people()}${casts()}`; },
     reveal: () => `<h1>${esc(kase().title)}</h1>${resultHTML(result())}${casts()}${tail}`
   };
   function draw(soft) {
     if (soft && (page || S.phase === 'home' || S.phase === 'setup')) return;
-    if (soft && document.activeElement && document.activeElement.tagName === 'SELECT') { dirty = true; return; }
+    if (soft && document.activeElement && (document.activeElement.tagName === 'SELECT' || document.activeElement.matches('[data-code]'))) { dirty = true; return; }
     dirty = false;
     const open = [...document.querySelectorAll('details[open]')].map(d => d.dataset.k);
     $('#app').innerHTML = page === 'rules' ? RULES + '<button data-a="back">رجوع</button>' : page === 'hints' ? hintScreen() : page === 'manage' ? manage() : page && page.edit ? editor() : page ? passScreen() : screens[S.solo && S.phase === 'lobby' ? 'slobby' : S.phase]();
@@ -205,22 +223,22 @@ function Host() {
   const sel = (l, k, v, o) => `<label>${l}<select data-e="${k}">${o.map(([a, b]) => `<option value="${esc(a)}" ${String(a) === String(v) ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label>`;
   const editor = () => { const c = page.edit, sp = c.answers.find(a => typeof a !== 'number') || ''; return `<h1>${c.title ? esc(c.title) : 'قضية جديدة'}</h1>
     <div class="card">${fld('اسم القضية', 'title', c.title)}${sel('الصعوبة', 'level', c.level, ['سهل', 'متوسط', 'صعب', 'خاص'].map(x => [x, x]))}${sel('النوع', 'kind', c.kind, [['death', 'جريمة موت'], ['theft', 'سرقة']])}${fld('القصة (الكل بيقراها)', 'intro', c.intro, 5)}${fld('قاعدة خاصة للكل (اختياري)', 'rule', c.rule, 3)}</div>
-    <div class="card"><h2>الشخصيات</h2>${c.roles.map((x, i) => `<details data-k="er${i}"><summary>${ar(i + 1)}. ${esc(x.name || 'شخصية جديدة')}${x.guilty ? ' (الجاني)' : ''}</summary>${fld('الاسم', `r${i}.name`, x.name)}${fld('شغله أو علاقته', `r${i}.job`, x.job)}${chk('هو الجاني', `r${i}.guilty`, x.guilty)}${fld('سره الشخصي (مش الجريمة)', `r${i}.secret`, x.secret, 3)}${fld('الجريمة، لو هو الجاني', `r${i}.crime`, x.crime, 2)}${fld('اللي يعرفه (كل معلومة في سطر)', `r${i}.knows`, x.knows.join('\n'), 4)}${fld('دفاعه', `r${i}.defense`, x.defense, 2)}${chk('دور إضافي، يتشال لو العدد قليل', `r${i}.opt`, x.opt)}
-      <details data-k="es${i}"><summary>قواعد خاصة للدور ده (اختياري)</summary>${fld('هدف خاص', `r${i}.goal`, x.goal, 2)}${sel('لازم يقول سره', `r${i}.tell`, x.tell || '', [['', 'لو حد واجهه بس'], ...c.hints.map((h, n) => [n + 1, 'بعد الدليل ' + ar(n + 1)])])}${chk('هو المحقق (هو لوحده اللي بيقرر)', `r${i}.det`, x.det)}${fld('موقفه من المحقق', `r${i}.help`, x.help, 2)}${chk('صوته بصوتين', `r${i}.weight`, x.weight > 1)}${sel('يخرج من اللعبة', `r${i}.outAt`, x.outAt || '', [['', 'لأ'], ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => [n, 'بعد الدليل ' + ar(n)])])}${fld('معلومات سرية: سطر لكل دليل بالترتيب، وسيب السطر فاضي لو مفيش', `r${i}.late`, (x.late || []).join('\n'), 4)}</details>
+    <div class="card"><h2>الشخصيات</h2>${c.roles.map((x, i) => `<details data-k="er${i}"><summary>${ar(i + 1)}. ${esc(x.name || 'شخصية جديدة')}${x.guilty ? ' (الجاني)' : ''}</summary>${fld('الاسم', `r${i}.name`, x.name)}${fld('شغله أو علاقته', `r${i}.job`, x.job)}${chk('هو الجاني', `r${i}.guilty`, x.guilty)}${x.card != null ? fld('الكارت كله', `r${i}.card`, x.card, 14) : `${fld('سره الشخصي (مش الجريمة)', `r${i}.secret`, x.secret, 3)}${fld('الجريمة، لو هو الجاني', `r${i}.crime`, x.crime, 2)}${fld('اللي يعرفه (كل معلومة في سطر)', `r${i}.knows`, x.knows.join('\n'), 4)}${fld('دفاعه', `r${i}.defense`, x.defense, 2)}${chk('دور إضافي، يتشال لو العدد قليل', `r${i}.opt`, x.opt)}
+      <details data-k="es${i}"><summary>قواعد خاصة للدور ده (اختياري)</summary>${fld('هدف خاص', `r${i}.goal`, x.goal, 2)}${sel('لازم يقول سره', `r${i}.tell`, x.tell || '', [['', 'لو حد واجهه بس'], ...c.hints.map((h, n) => [n + 1, 'بعد الدليل ' + ar(n + 1)])])}${chk('هو المحقق (هو لوحده اللي بيقرر)', `r${i}.det`, x.det)}${fld('موقفه من المحقق', `r${i}.help`, x.help, 2)}${chk('صوته بصوتين', `r${i}.weight`, x.weight > 1)}${sel('يخرج من اللعبة', `r${i}.outAt`, x.outAt || '', [['', 'لأ'], ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => [n, 'بعد الدليل ' + ar(n)])])}${fld('معلومات سرية: سطر لكل دليل بالترتيب، وسيب السطر فاضي لو مفيش', `r${i}.late`, (x.late || []).join('\n'), 4)}</details>`}
       <button class="red" data-a="edrdel" data-i="${i}">امسح الشخصية</button></details>`).join('')}<button class="alt" data-a="edradd">زوّد شخصية</button></div>
-    <div class="card"><h2>الأدلة والحل</h2>${fld('الأدلة (كل دليل في سطر، بالترتيب)', 'hints', c.hints.join('\n'), 7)}${fld('الدليل الاحتياطي', 'backup', c.backup, 2)}${sel('لو الحل مش شخص', 'sp', sp, [['', 'الحل شخص من فوق'], ['suicide', 'انتحار'], ['accident', 'حادثة'], ['none', 'مفيش حرامي'], ...(c.extra || []).map(e => [e.id, e.label])])}${fld('الحقيقة (بتظهر في الآخر)', 'truth', c.truth, 4)}</div>
+    <div class="card"><h2>الأدلة والحل</h2>${c.codes ? fld('الأكواد: كل واحد في سطر (كود | جولة | مكان | الدليل)', 'codes', c.codes.map(x => [x.code, x.round, x.place, x.text].join(' | ')).join('\n'), 14) : fld('الأدلة (كل دليل في سطر، بالترتيب)', 'hints', c.hints.join('\n'), 7)}${fld('الدليل الاحتياطي', 'backup', c.backup, 2)}${sel('لو الحل مش شخص', 'sp', sp, [['', 'الحل شخص من فوق'], ['suicide', 'انتحار'], ['accident', 'حادثة'], ['none', 'مفيش حرامي'], ...(c.extra || []).map(e => [e.id, e.label])])}${fld('الحقيقة (بتظهر في الآخر)', 'truth', c.truth, 4)}</div>
     <p id="err" class="card bad" role="alert" hidden></p><button data-a="edsave">احفظ القضية</button><button class="alt" data-a="edcopy">انسخ القضية كنص</button><div id="copy"></div><button class="alt" data-a="edcancel">الغي التعديل</button>`; };
   const lines = (t, keep) => { const a = t.split('\n').map(x => x.trim()); if (!keep) return a.filter(Boolean); while (a.length && !a[a.length - 1]) a.pop(); return a; };
   function readForm() {
     const c = page.edit, g = k => { const e = document.querySelector(`[data-e="${k}"]`); return e.type === 'checkbox' ? e.checked : e.value.trim(); };
-    ['title', 'level', 'kind', 'intro', 'rule', 'backup', 'truth'].forEach(k => c[k] = g(k)); c.hints = lines(g('hints'));
-    c.roles.forEach((x, i) => { const f = k => g(`r${i}.${k}`); ['name', 'job', 'secret', 'defense', 'goal', 'guilty', 'opt', 'crime', 'help', 'det'].forEach(k => x[k] = f(k)); x.knows = lines(f('knows')); x.late = lines(document.querySelector(`[data-e="r${i}.late"]`).value, true); x.weight = f('weight') ? 2 : 1; x.outAt = +f('outAt') || 0; x.tell = +f('tell') || 0; });
+    ['title', 'level', 'kind', 'intro', 'rule', 'backup', 'truth'].forEach(k => c[k] = g(k)); if (c.codes) c.codes = lines(g('codes')).map(l => { const [code, round, place, ...t] = l.split('|').map(y => y.trim()); return { code, round: Math.min(Math.max(+round || 1, 1), c.rounds.length), place: place || '', text: t.join(' | ') }; }); else c.hints = lines(g('hints'));
+    c.roles.forEach((x, i) => { const f = k => g(`r${i}.${k}`); if (x.card != null) { ['name', 'job', 'guilty', 'card'].forEach(k => x[k] = f(k)); return; } ['name', 'job', 'secret', 'defense', 'goal', 'guilty', 'opt', 'crime', 'help', 'det'].forEach(k => x[k] = f(k)); x.knows = lines(f('knows')); x.late = lines(document.querySelector(`[data-e="r${i}.late"]`).value, true); x.weight = f('weight') ? 2 : 1; x.outAt = +f('outAt') || 0; x.tell = +f('tell') || 0; });
     const sp = g('sp'); c.answers = [...c.roles.map((x, i) => x.guilty ? i : -1).filter(i => i >= 0), ...(sp ? [sp] : [])]; return c;
   }
   function problem(c) {
     const g = c.roles.filter(x => x.guilty), sp = c.answers.find(a => typeof a !== 'number');
     if (!c.title || !c.intro) return 'اكتب اسم القضية والقصة.';
-    if (c.roles.some(x => !x.name || !x.secret)) return 'كل شخصية لازم يبقى ليها اسم وسر.';
+    if (c.roles.some(x => !x.name || !(x.secret || x.card))) return 'كل شخصية لازم يبقى ليها اسم وسر.';
     if (minP(c) < 3) return 'لازم ٣ شخصيات أساسية على الأقل.';
     if (!g.length && !sp) return 'علّم على الجاني، أو اختار حل مش شخص.';
     if (g.length && sp) return 'اختار جاني، أو حل مش شخص. مش الاتنين.';
@@ -228,7 +246,8 @@ function Host() {
     if (g.length && g.every(x => x.opt)) return 'لازم جاني واحد على الأقل مايبقاش دور إضافي.';
     if (c.roles.filter(x => x.det).length > 1 || c.roles.some(x => x.det && (x.guilty || x.opt))) return 'المحقق واحد بس، وماينفعش يبقى الجاني أو دور إضافي.';
     if (g.some(x => x.outAt)) return 'الجاني ماينفعش يخرج من اللعبة.';
-    if (!c.hints.length || !c.backup || !c.truth) return 'اكتب دليل واحد على الأقل، والدليل الاحتياطي، والحقيقة.';
+    if (c.codes) { if (!c.truth || !c.codes.length || c.codes.some(x => !normCode(x.code) || !x.text) || new Set(c.codes.map(x => normCode(x.code))).size < c.codes.length) return 'كل كود لازم يبقى مختلف وليه نص، ولازم تكتب الحقيقة.'; }
+    else if (!c.hints.length || !c.backup || !c.truth) return 'اكتب دليل واحد على الأقل، والدليل الاحتياطي، والحقيقة.';
   }
   const blank = () => ({ name: '', job: '', secret: '', knows: [], defense: '' });
   const keepL = () => store.set('mm_cases', L);
@@ -245,13 +264,13 @@ function Host() {
       if (new Set(list).size < list.length) return $('#err').textContent = 'في اسمين زي بعض. غيّر واحد فيهم.';
       const old = S.players || [];
       S.players = list.map(n => ({ n, tok: (old.find(p => p.n === n) || {}).tok || null }));
-      S.code = S.code || rid(10); S.phase = 'lobby'; S.hint = 0; S.backup = false; S.round = 1; S.gid = rid(6); S.solo = !!window.MM_SOLO;
+      S.code = S.code || rid(10); S.phase = 'lobby'; S.hint = 0; S.found = []; S.rnd = 1; codeMsg = ''; S.backup = false; S.round = 1; S.gid = rid(6); S.solo = !!window.MM_SOLO;
       deal(); change(); connect(); wake();
     },
     manage() { page = 'manage'; draw(); },
     ednew() { page = { edit: { id: 'u' + rid(8), title: '', level: 'سهل', kind: 'death', intro: '', roles: [blank(), blank(), blank(), blank()], hints: [], backup: '', truth: '', answers: [] } }; draw(); },
     ed(i) { page = { edit: JSON.parse(JSON.stringify(allCases().find(c => c.id === i))) }; draw(); },
-    edradd() { readForm().roles.push(blank()); redraw(); },
+    edradd() { const c = readForm(); c.roles.push(c.codes ? { name: '', job: '', card: '' } : blank()); redraw(); },
     edrdel(i, b) { if (sure(b)) { const c = readForm(), sp = c.answers.filter(a => typeof a !== 'number'); c.roles.splice(i, 1); c.answers = [...c.roles.map((x, j) => x.guilty ? j : -1).filter(j => j >= 0), ...sp]; redraw(); } },
     edsave() { const c = readForm(), e = problem(c); if (e) { $('#err').hidden = false; $('#err').textContent = e; return; } L.edit[c.id] = c; keepL(); page = 'manage'; draw(); },
     edcancel(i, b) { if (sure(b)) { page = 'manage'; draw(); } },
@@ -259,6 +278,9 @@ function Host() {
     eddel(i, b) { if (sure(b)) { delete L.edit[i]; keepL(); redraw(); } },
     edreset(i, b) { if (sure(b)) { delete L.edit[i]; keepL(); redraw(); } },
     async edcopy(i, b) { const t = JSON.stringify(readForm(), null, 1); try { await navigator.clipboard.writeText(t); b.textContent = 'اتنسخت'; } catch { $('#copy').innerHTML = `<textarea readonly rows="6" aria-label="نص القضية">${esc(t)}</textarea>`; } },
+    code() { codeMsg = useCode($('[data-code]').value); change(); },
+    ucode(i, b) { if (sure(b)) { codeMsg = useCode(i, true); change(); } },
+    round() { S.rnd = Math.min((S.rnd || 1) + 1, kase().rounds.length); change(); },
     solo() { S.solo = true; change(); relays.forEach(x => x.destroy()); relays = []; relayCode = ''; peerUp = false; if (peer) { const p = peer; peer = null; p.destroy(); } net(''); },
     hints() { page = 'hints'; draw(); },
     pass(i) { page = { pass: +i, step: 'cover' }; draw(); },
@@ -292,7 +314,7 @@ function Host() {
 /* ================= اللاعب ================= */
 function Player(code) {
   const key = 'mm_tok_' + code, tok = store.get(key) || rid(24); store.set(key, tok);
-  const born = Date.now();
+  const born = Date.now(); let codeMsg = '';
   let peer, conn, links = [], seen = 0, started = 0, V = null, shown = false, page = null, picks = [], last = '';
   const say = m => { try { if (conn && conn.open) { conn.send({ ...m, tok }); return true; } } catch {} net('مش متصل دلوقتي، استنى ثانية وجرب تاني'); return false; };
   function connect() {
@@ -301,7 +323,7 @@ function Player(code) {
     const mine = started;
     // أول طريق يرد هو اللي بنستخدمه: مباشر أو عن طريق سيرفر وسيط
     const use = c => {
-      c.on('data', m => { if (started !== mine) return; if (!conn || !conn.open) conn = c; if (c !== conn) return; seen = Date.now(); net(''); if (m.t === 'view') got(m); });
+      c.on('data', m => { if (started !== mine) return; if (!conn || !conn.open) conn = c; if (c !== conn) return; seen = Date.now(); net(''); if (m.t === 'view') got(m); if (m.t === 'code') { codeMsg = String(m.msg); const i = $('[data-code]'); if (m.ok && i) i.value = ''; draw(); } });
       c.on('close', () => { if (c === conn) { conn = null; seen = 0; } });
     };
     const hello = c => c.send({ t: 'ping', tok });
@@ -324,6 +346,7 @@ function Player(code) {
     if (!V || V.phase !== v.phase || V.gid !== v.gid || V.round !== v.round) { picks = v.vote || []; page = null; if (V && V.gid !== v.gid) shown = false; }
     V = v; draw();
   }
+  const codePart = () => V.codes ? `<div class="card"><h2>الجولة ${ar(V.codes.r)} من ${ar(V.codes.of)}</h2><p>${esc(V.intro)}</p></div>${codeBox(codeMsg)}` : '';
   const outBox = '<div class="card"><h2>إنت خرجت من اللعبة</h2><p>اقرا للناس اللي في كارتك تحت "اللي تعرفه"، وبعدها اسكت خالص. مش هتصوّت.</p></div>';
   const cardBox = () => `<div class="card">${shown ? cardHTML(V.card) + '<button class="alt" data-a="card">اخفي الكارت</button>' : `<h2>كارتك السري</h2>${V.card.late.length ? '<p class="bad">في معلومات سرية وصلتلك جوه الكارت.</p>' : ''}<p>اتأكد إن محدش باصص على موبايلك.</p><button data-a="card">وريني الكارت</button>`}</div>`;
   const story = () => `<details class="card" data-k="story"><summary>القصة والشخصيات</summary><p>${esc(V.intro)}</p><ul>${V.cast.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>`;
@@ -334,13 +357,13 @@ function Player(code) {
     else if (!V || V.phase === 'wait') h = '<h1>مين الجاني؟</h1><div class="card"><p>استنى الهوست يجهز القضية. خلي الصفحة مفتوحة.</p></div>';
     else if (V.names) h = `<h1>${esc(V.title)}</h1><div class="card"><h2>إنت مين؟</h2>${V.names.map(n => `<button class="alt" data-a="claim" data-i="${n.i}" ${n.taken ? 'disabled' : ''}>${esc(n.n)}${n.taken ? ' (دخل)' : ''}</button>`).join('')}</div>`;
     else if (V.phase === 'lobby') h = `<h1>أهلاً ${esc(V.name)}</h1><div class="card"><h2>${esc(V.title)}</h2><p>${esc(V.intro)}</p><p><b>استنى الهوست يوزع الكروت.</b></p></div>${ruleHTML(V.rule)}`;
-    else if (V.phase === 'play') h = `<h1>${esc(V.title)}</h1>${goneHTML(V.gone)}${V.out ? outBox : ''}${V.det ? `<div class="card"><p><b>${V.det === 'me' ? 'إنت المحقق. اسأل الكل، والقرار ليك لوحدك.' : 'المحقق: ' + esc(V.det) + '. هو اللي بيسأل وهو اللي بيقرر.'}</b></p></div>` : ''}${V.card.telling ? '<div class="card"><p class="bad">قول سرك الشخصي للناس دلوقتي. افتح كارتك لو نسيته.</p></div>' : ''}${hintsHTML(V.hints)}${cardBox()}${ruleHTML(V.rule)}${story()}`;
+    else if (V.phase === 'play') h = `<h1>${esc(V.title)}</h1>${goneHTML(V.gone)}${V.out ? outBox : ''}${V.det ? `<div class="card"><p><b>${V.det === 'me' ? 'إنت المحقق. اسأل الكل، والقرار ليك لوحدك.' : 'المحقق: ' + esc(V.det) + '. هو اللي بيسأل وهو اللي بيقرر.'}</b></p></div>` : ''}${V.card.telling ? '<div class="card"><p class="bad">قول سرك الشخصي للناس دلوقتي. افتح كارتك لو نسيته.</p></div>' : ''}${codePart()}${hintsHTML(V.hints)}${cardBox()}${ruleHTML(V.rule)}${story()}`;
     else if (V.phase === 'vote' && V.out) h = `<h1>التصويت</h1>${outBox}${hintsHTML(V.hints)}`;
     else if (V.phase === 'vote' && !V.options) h = `<h1>المحقق بيقرر</h1><div class="card"><p>${esc(V.det)} بيختار هيتهم مين. استنى.</p></div>${hintsHTML(V.hints)}${cardBox()}${story()}`;
-    else if (V.phase === 'vote') h = `<h1>${V.det ? 'قرارك' : 'صوّت'}</h1><div class="card">${V.round > 1 ? '<p class="bad">إعادة تصويت: الاتهام الأول ماكانش صح أو كان تعادل. بصوا على الدليل الاحتياطي.</p>' : ''}${V.vote ? `<h2>صوتك وصل</h2><p>${V.vote.map(x => esc(V.options.find(o => o.id === x).label)).join(' + ')}</p><p class="mut">تقدر تغيره لحد ما الهوست يكشف.</p>` : ''}
+    else if (V.phase === 'vote') h = `<h1>${V.det ? 'قرارك' : 'صوّت'}</h1><div class="card">${V.round > 1 ? `<p class="bad">إعادة تصويت: الاتهام الأول ماكانش صح أو كان تعادل.${V.codes ? '' : ' بصوا على الدليل الاحتياطي.'}</p>` : ''}${V.vote ? `<h2>صوتك وصل</h2><p>${V.vote.map(x => esc(V.options.find(o => o.id === x).label)).join(' + ')}</p><p class="mut">تقدر تغيره لحد ما الهوست يكشف.</p>` : ''}
       <h2>${V.det ? 'اتهم واحد أو أكتر' : V.picks > 1 ? `اختار ${ar(V.picks)}` : 'مين الجاني؟'}</h2>${V.options.map(o => `<label class="pick"><input type="${V.picks !== 1 ? 'checkbox' : 'radio'}" name="v" value="${o.id}" ${picks.includes(o.id) ? 'checked' : ''}>${esc(o.label)}</label>`).join('')}<button data-a="vote" ${(V.picks ? picks.length === V.picks : picks.length) ? '' : 'disabled'}>${V.vote ? 'غيّر صوتي' : 'ابعت صوتي'}</button></div>${hintsHTML(V.hints)}${cardBox()}${story()}`;
     else h = `<h1>الحقيقة</h1>${resultHTML(V.result)}${cardBox()}`;
-    $('#app').innerHTML = h + (page ? '' : '<button class="alt" data-a="rules">القواعد</button>');
+    keepCode(() => $('#app').innerHTML = h + (page ? '' : '<button class="alt" data-a="rules">القواعد</button>'));
     document.querySelectorAll('details').forEach(d => d.open = open.includes(d.dataset.k));
   }
   $('#app').addEventListener('click', e => {
@@ -349,6 +372,7 @@ function Player(code) {
     if (a === 'rules') page = 'rules'; if (a === 'back') page = null; if (a === 'card') shown = !shown;
     if (a === 'claim') return say({ t: 'claim', i: +b.dataset.i });
     if (a === 'vote') return say({ t: 'vote', v: picks });
+    if (a === 'code') return say({ t: 'code', v: $('[data-code]').value });
     draw();
   });
   $('#app').addEventListener('change', e => {
