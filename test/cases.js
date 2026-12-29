@@ -1,7 +1,7 @@
 // مراجعة القضايا نفسها: node test/cases.js
 const cases=new Function(require('fs').readFileSync(__dirname+'/../src/cases.js','utf8')+';return CASES')();
 let bad=0;const f=(c,m)=>{bad++;console.log('FAIL',c.id,m)};
-for(const c of cases){if(c.codes){if(c.roles.some(r=>!r.card)||new Set(c.codes.map(x=>x.code)).size!==c.codes.length||c.codes.some(x=>!x.place||!x.text||x.round>c.rounds.length)||!c.roles[c.answers[0]].guilty)f(c,'code case setup');continue}const core=c.roles.filter(r=>!r.opt),g=c.roles.map((r,i)=>r.guilty?i:-1).filter(i=>i>=0),n=c.answers.filter(a=>typeof a==='number'),names=g.map(i=>c.roles[i].name),det=c.roles.some(r=>r.det);
+for(const c of cases){if(c.codes){if(c.roles.some(r=>!r.card)||new Set(c.codes.map(x=>x.code)).size!==c.codes.length||c.codes.some(x=>!x.place||!x.text||x.round>c.rounds.length)||!c.roles[c.answers[0]].guilty)f(c,'code case setup');for(const x of c.codes)if(!c.show[x.round-1].spots.some(y=>y[1]===x.code))f(c,'no phone spot '+x.code);if(c.show.some(x=>x.spots.length>2*c.roles.length-2||!c.roles[x.hot])||new Set(c.show.map(x=>x.hot)).size!==5||/حرامي|سرق|شبكة/.test(c.rule+c.intro))f(c,'rounds setup');continue}const core=c.roles.filter(r=>!r.opt),g=c.roles.map((r,i)=>r.guilty?i:-1).filter(i=>i>=0),n=c.answers.filter(a=>typeof a==='number'),names=g.map(i=>c.roles[i].name),det=c.roles.some(r=>r.det);
 if(JSON.stringify(g)!==JSON.stringify(n.slice().sort()))f(c,'guilty flags != answers');
 if(core.length<4||!c.backup||!c.truth||c.roles.some(r=>!r.secret||!r.defense||!r.knows.length))f(c,'missing text');
 if(c.roles.some(r=>!!r.guilty!==!!r.crime))f(c,'crime text only for culprits');
