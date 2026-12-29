@@ -1,5 +1,5 @@
 const {chromium,devices}=require('playwright'),fs=require('fs'),http=require('http');
-const cases=new Function(fs.readFileSync(__dirname+'/../src/cases.js','utf8')+';return CASES')();
+const cases=new Function(fs.readFileSync(__dirname+'/../src/cases.js','utf8')+';return CASES')().filter(c=>!c.secret);
 const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)process.exitCode=1};
 (async()=>{const b=await chromium.launch();const errs=[];
 http.createServer((q,s)=>{s.setHeader('content-type','text/html');s.end(q.url=='/'?'<iframe sandbox="allow-scripts allow-same-origin" style="border:0;width:100%;height:95vh" src="/g"></iframe>':fs.readFileSync(__dirname+'/../dist/one/index.html'))}).listen(8099+(+process.argv[2]));

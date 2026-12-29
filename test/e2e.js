@@ -3,7 +3,7 @@ const { chromium, devices } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const MODE = process.argv[2] || 'local', [SH, OF] = (process.argv[3] || '0/1').split('/').map(Number), PORT = (MODE === 'local' ? 8080 : MODE === 'peer' ? 8081 : 8082) + SH * 10, BASE = `http://localhost:${PORT}/`;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
-const cases = new Function(fs.readFileSync(path.join(__dirname, '../src/cases.js'), 'utf8') + ';return CASES')();
+const cases = new Function(fs.readFileSync(path.join(__dirname, '../src/cases.js'), 'utf8') + ';return CASES')().filter(c => !c.secret);
 let child, H, P = [];
 const end = c => { if (child) child.kill(); process.exit(c); };
 (async () => {

@@ -1,6 +1,6 @@
 // مراجعة القضايا نفسها: node test/cases.js
 const cases=new Function(require('fs').readFileSync(__dirname+'/../src/cases.js','utf8')+';return CASES')();
-let bad=0;const f=(c,m)=>{bad++;console.log('FAIL',c.id,m)};
+let bad=0;const f=(c,m)=>{bad++;console.log('FAIL',c.id,c.secret?m.replace(/names culprit.*/,'names culprit'):m)};
 for(const c of cases){if(c.codes){if(c.roles.some(r=>!r.card)||new Set(c.codes.map(x=>x.code)).size!==c.codes.length||c.codes.some(x=>!x.place||!x.text||x.round>c.rounds.length)||!c.roles[c.answers[0]].guilty)f(c,'code case setup');for(const x of c.codes)if(!c.show[x.round-1].spots.some(y=>y[1]===x.code))f(c,'no phone spot '+x.code);if(c.show.some(x=>x.spots.length>2*c.roles.length-2||!c.roles[x.hot])||new Set(c.show.map(x=>x.hot)).size!==5||/حرامي|سرق|شبكة/.test(c.rule+c.intro))f(c,'rounds setup');continue}const core=c.roles.filter(r=>!r.opt),g=c.roles.map((r,i)=>r.guilty?i:-1).filter(i=>i>=0),n=c.answers.filter(a=>typeof a==='number'),names=g.map(i=>c.roles[i].name),det=c.roles.some(r=>r.det);
 if(JSON.stringify(g)!==JSON.stringify(n.slice().sort()))f(c,'guilty flags != answers');
 if(core.length<4||!c.backup||!c.truth||c.roles.some(r=>!r.secret||!r.defense||!r.knows.length))f(c,'missing text');
@@ -11,6 +11,6 @@ if(c.roles.some(r=>(r.tell||0)>c.hints.length||(r.late||[]).length>c.hints.lengt
 const pub=[c.intro,c.rule||'',c.backup,c.truth,...c.hints,...core.flatMap(r=>[r.secret,r.defense,...r.knows,...(r.late||[])])].join(' ');
 c.roles.filter(r=>r.opt&&!r.guilty).forEach(o=>new RegExp('(^|[^\\u0600-\\u06ff])'+o.name+'($|[^\\u0600-\\u06ff])').test(pub)&&f(c,'mentions optional '+o.name));
 if(g.length!==c.roles.length-det)c.hints.forEach((h,i)=>names.forEach(x=>h.includes(x)&&f(c,'clue '+(i+1)+' names culprit')));
-c.roles.forEach(r=>{if(!r.guilty)[...r.knows,...(r.late||[]),r.secret,r.defense].forEach(k=>names.forEach(x=>k.includes(x)&&console.log('check',c.id,'|',r.name,'->',k)))})}
-const lv={};cases.forEach(c=>(lv[c.level]=lv[c.level]||[]).push(c.id+':'+c.hints.length));console.log(cases.length,lv);console.log('culprit seats',cases.map(c=>c.answers.join('+')).join(' '));
+c.roles.forEach(r=>{if(!r.guilty)[...r.knows,...(r.late||[]),r.secret,r.defense].forEach(k=>names.forEach(x=>k.includes(x)&&!c.secret&&console.log('check',c.id,'|',r.name,'->',k)))})}
+const lv={};cases.forEach(c=>(lv[c.level]=lv[c.level]||[]).push(c.id+':'+c.hints.length));console.log(cases.length,lv);console.log('culprit seats',cases.filter(c=>!c.secret).map(c=>c.answers.join('+')).join(' '));
 console.log(bad?bad+' problems':'ok   all case checks');process.exitCode=bad?1:0;
