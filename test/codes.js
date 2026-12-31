@@ -1,6 +1,6 @@
 // قضية الأكواد: node test/codes.js relay | peer | solo   (U = لينك الموقع لو عايز تجرب اللايف)
 const {chromium,devices}=require('playwright'),http=require('http'),fs=require('fs');const M=process.argv[2]||'peer',U=process.env.U;
-const k=new Function(fs.readFileSync(__dirname+'/../src/cases.js','utf8')+';return CASES')().find(c=>c.codes);
+const k=new Function(fs.readFileSync(__dirname+'/../src/cases.js','utf8')+';return CASES')().find(c=>c.codes);k.codes=k.codes.filter(c=>c.need==null);
 const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+M+': '+m);if(!c)process.exitCode=1};const norm=t=>t.replace(/\s+/g,' ').trim();
 (async()=>{const errs=[],port={relay:8201,peer:8202,solo:8203}[M];
 http.createServer((q,s)=>{s.setHeader('content-type','text/html');s.end(fs.readFileSync(__dirname+(M==='solo'?'/../dist/one/index.html':'/../dist/index.html')))}).listen(port);

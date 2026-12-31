@@ -2760,7 +2760,7 @@ const CASES = [
 امتى تعترف: لو أنت في الكرسي الساخن والجروب لاقى دليل الموبايل (K3)، اعترف إنك كنت في المطبخ بتمسح الرسايل، وإن سلمى هي اللي طلبت منك تدي الكوباية. متعترفش بالـ٤٠٠ ألف غير لو لقوا نوتة يوسف (B1).
 لبسك وعاداتك: بدلة غامقة، خاتم في إيدك اليمين، ولاعة فاضية بتطقطق بيها، بتدخن، بتنادي العريس "يا عريس".
 لازم تقول الحقيقة في: الخاتم، إنك بتدخن، الولاعة، وبتنادي العريس إزاي.` },
-    { name: 'نور', job: 'مصوّرة الخطوبة', card: `أنتِ بريئة.
+    { name: 'نور', job: 'مصوّرة الخطوبة', opt: true, card: `أنتِ بريئة.
 حكايتك: بتصوري الخطوبة، وتعرفي يوسف من زمان.
 أسرارك:
 - بتحبي يوسف من سنين. الساعة ١٠ بعتيله: "أنت بتغلط".
@@ -2796,19 +2796,66 @@ const CASES = [
 - ١٠:٣٥ لـ ١٠:٤٥ لوحدك بتدخن جنب الشباك في الأوضة التالتة، ومحدش كان هناك غيرك.
 - ١٠:٤٥ رجعت الصالة.
 لبسك وعاداتك: لبس غامق، من غير خاتم، بتطرقع صوابعك، بتدخن، بتنادي العريس "يا جار".
-لازم تقول الحقيقة في: إنك كنت لوحدك جنب الشباك من ١٠:٣٥ لـ ١٠:٤٥، وإنك حطيت الجاكيت ١٠:٢٠ وسلمى بتلم الكوبايات، ولبسك، وإنك بتدخن.` }
+لازم تقول الحقيقة في: إنك كنت لوحدك جنب الشباك من ١٠:٣٥ لـ ١٠:٤٥، وإنك حطيت الجاكيت ١٠:٢٠ وسلمى بتلم الكوبايات، ولبسك، وإنك بتدخن.` },
+    { name: 'ليلى', job: 'العروسة', opt: true, card: `أنتِ بريئة.
+حكايتك: خطيبة يوسف، والليلة دي ليلتك.
+أسرارك:
+- من شهر كنتِ قربتي تفسخي الخطوبة، وعمر أخوكي عرف.
+- مصطفى أول حب في حياتك، ولسه بيكتبلك. حضنتيه الليلة دي، ونور صورتكم.
+كنتِ فين:
+- ٩:٤٥ بصيتي على الشبكة في دولاب الأوضة الأولى. كانت في علبتها.
+- ١٠:٠٠ لـ ١٠:٤٥ في الصالة وسط المعازيم.
+- ١٠:٤٥ بدأتي الرقصة مع يوسف. كريم اداله الكوباية قدامك.
+لبسك وعاداتك: لبس فاتح أو أبيض، دبلة في إيدك اليمين، بتلعبي في شعرك، مبتدخنيش، بتنادي العريس "يا حبيبي".
+لازم تقولي الحقيقة في: لبسك، الدبلة، وإنك شفتي الشبكة في الدولاب ٩:٤٥.` },
+    { name: 'شادي', job: 'الدي جي', opt: true, card: `أنت بريء.
+حكايتك: دي جي الخطوبة، وتعرف يوسف من أيام الجامعة.
+أسرارك:
+- يوسف عليه ليك ٣٠ ألف جنيه من سنة، وبعتله النهارده تهديد إنك هتفضحه قدام الناس.
+- المزيكا بتاعتك متسجلة على موبايل، وإنت بتمثل إنك بتميكس.
+كنت فين:
+- ٩:٠٠ لـ ١٠:٥٠ ورا السماعات في الصالة، ماسبتهاش.
+- ١٠:١٥ وطيت المزيكا لما عمر ويوسف اتخانقوا في الطرقة.
+- سلمى قالتلك من بدري: "أغنية الرقصة تبدأ ١٠:٤٥ بالظبط، مش دقيقة بعدها".
+لبسك وعاداتك: لبس غامق، من غير خاتم، بتهز رجلك طول الوقت، مبتدخنش، بتنادي العريس "يا معلم".
+لازم تقول الحقيقة في: لبسك، إن مفيش خاتم، إنك مبتدخنش، وميعاد أغنية الرقصة.` },
+    { name: 'الحاجة سعاد', job: 'أم العريس', opt: true, card: `أنتِ بريئة.
+حكايتك: أم يوسف، ومش راضية عن الجوازة.
+أسرارك:
+- بتدفعي لسلمى تحت الترابيزة علشان تنقلك أخبار ليلى.
+- كنتِ عايزة يوسف يتجوز بنت أختك، ووعدتيها من ورا الكل.
+كنتِ فين:
+- ٩:٣٠ شفتي يوسف خارج من المطبخ متعصب. سألتيه، قالك "شغل".
+- ١٠:٠٠ لـ ١٠:٥٠ على الكرسي الكبير في الصالة، ماقمتيش.
+لبسك وعاداتك: عباية فاتحة، خاتم في إيدك اليمين، بتسبّحي، مبتدخنيش، بتنادي العريس "يا ضنايا".
+لازم تقولي الحقيقة في: لبسك، إنك مبتدخنيش، وإنك شفتي يوسف خارج من المطبخ ٩:٣٠.` },
+    { name: 'وليد', job: 'ابن عم العريس', opt: true, card: `أنت بريء.
+حكايتك: ابن عم يوسف، ومتربي معاه في نفس البيت.
+أسرارك:
+- أخدت سلفة ٢٠٠ ألف باسم يوسف وقلدت إمضته، ويوسف عرف امبارح.
+- كنت ناوي تسافر الصبح من غير ما تقول لحد.
+كنت فين:
+- ٩:٠٠ لـ ١٠:١٨ في الصالة.
+- ١٠:١٨ نزلت جراج العمارة تتكلم في الموبايل وتدخن.
+- ١٠:٣٢ طلعت، وسلمى هي اللي فتحتلك باب الشقة.
+- ١٠:٣٢ لـ ١٠:٥٠ في الصالة.
+لبسك وعاداتك: بدلة غامقة، خاتم في إيدك اليمين، ملكش عادة طقطقة، بتدخن، بتنادي العريس "يا ابن عمي".
+لازم تقول الحقيقة في: لبسك، الخاتم، إنك بتدخن، وإن سلمى فتحتلك الباب ١٠:٣٢.` }
   ],
+  // need: الدليل بيظهر بس لو الدور ده بيتلعب. absent: جملة بتتزود على القصة لو الدور مش موجود
+  absent: [{ role: 2, t: 'نور مصوّرة الخطوبة مشيت بعد الرقصة على طول، وسابت شنطتها وكاميرتها.' }],
+  sizes: ['٤ لاعيبة: عمر وكريم وسلمى ومصطفى، ١٣ دليل', '٥: زوّد نور', '٦: زوّد ليلى ودليل جديد', '٧: زوّد شادي ودليل جديد', '٨: زوّد الحاجة سعاد ودليل جديد', '٩: زوّد وليد ودليل جديد'],
   rounds: ['المطبخ', 'الصالة، الأوضة الأولى، الباب', 'المفاجأة: الأوضة الأولى، الحمام، الأوضة التانية', 'الأوضة التانية، الحمام', 'الأوضة التالتة، الباب'],
   // show: لكل جولة ذكرى الروح، ودور الكرسي الساخن، وأماكن التدوير على الموبايل [المكان، الكود أو فاضي]. thief: السؤال التاني في التصويت من الجولة newsAt
   thief: 0, newsAt: 3,
   show: [
-    { mem: 'الإيد اللي ادتني الكوباية كانت في كُم غامق.', hot: 4, spots: [['التلاجة', ''], ['درج المطبخ', 'K3'], ['سلة الزبالة', 'K1'], ['الفرن', ''], ['دولاب الكوبايات', 'K2'], ['ورا الميكروويف', '']] },
-    { mem: 'كان في خاتم، في الإيد اليمين.', hot: 3, spots: [['مخدة الكنبة في الصالة', 'L1'], ['ورا ستارة الصالة', ''], ['تحت سرير الأوضة الأولى', ''], ['دواسة باب الشقة', 'H1'], ['مخدة السرير في الأوضة الأولى', 'B1'], ['الجزامة جنب الباب', '']] },
-    { mem: 'سمعت تكة معدن صغيرة.', news: 'شبكة ليلى اختفت كمان! في حرامي وسطكم، غير حكاية القتل.', hot: 0, spots: [['تسريحة الأوضة الأولى', ''], ['سيفون الحمام', 'S2'], ['ورا البرواز في الأوضة التانية', 'H2'], ['سلة الغسيل في الحمام', ''], ['دولاب الأوضة الأولى', 'S1'], ['تحت سجادة الأوضة التانية', '']] },
-    { mem: 'شميت ريحة سجاير.', hot: 1, spots: [['رف الكتب في الأوضة التانية', ''], ['تحت حوض الحمام', 'T1'], ['ورا مراية الحمام', ''], ['درج الأوضة التانية', 'B2'], ['تحت سرير الأوضة التانية', '']] },
-    { mem: 'الشربات كان دافي، والبودرة كانت مترسبة تحت، كأنه مصبوب من بدري.', hot: 2, spots: [['ورا ستارة الأوضة التالتة', ''], ['فايل المنظّمة جنب الباب', 'SL1'], ['الشماعة جنب الباب', ''], ['شنطة الكاميرا في الأوضة التالتة', 'P1'], ['كنبة الأوضة التالتة', '']] }
+    { mem: 'الإيد اللي ادتني الكوباية كانت في كُم غامق.', hot: [4, 6], spots: [['التلاجة', ''], ['درج المطبخ', 'K3'], ['سلة الزبالة', 'K1'], ['الفرن', ''], ['دولاب الكوبايات', 'K2'], ['ورا الميكروويف', '']] },
+    { mem: 'كان في خاتم، في الإيد اليمين.', hot: [3, 8], spots: [['مخدة الكنبة في الصالة', 'L1'], ['ورا ستارة الصالة', ''], ['تحت سرير الأوضة الأولى', ''], ['دواسة باب الشقة', 'H1'], ['مخدة السرير في الأوضة الأولى', 'B1'], ['الجزامة جنب الباب', ''], ['ورا السماعات في الصالة', 'D1']] },
+    { mem: 'سمعت تكة معدن صغيرة.', news: 'شبكة ليلى اختفت كمان! في حرامي وسطكم، غير حكاية القتل.', hot: [0, 5], spots: [['تسريحة الأوضة الأولى', ''], ['سيفون الحمام', 'S2'], ['ورا البرواز في الأوضة التانية', 'H2'], ['سلة الغسيل في الحمام', ''], ['دولاب الأوضة الأولى', 'S1'], ['تحت سجادة الأوضة التانية', ''], ['جيب جاكيت متعلق في الأوضة التانية', 'G1']] },
+    { mem: 'شميت ريحة سجاير.', hot: [1, 7], spots: [['رف الكتب في الأوضة التانية', ''], ['تحت حوض الحمام', 'T1'], ['ورا مراية الحمام', ''], ['درج الأوضة التانية', 'B2'], ['تحت سرير الأوضة التانية', ''], ['شنطة ليلى في الأوضة التانية', 'W1'], ['شنطة الحاجة في الأوضة التانية', 'M1']] },
+    { mem: 'الشربات كان دافي، والبودرة كانت مترسبة تحت، كأنه مصبوب من بدري.', hot: [2], hotElse: 4, spots: [['ورا ستارة الأوضة التالتة', ''], ['فايل المنظّمة جنب الباب', 'SL1'], ['الشماعة جنب الباب', ''], ['شنطة الكاميرا في الأوضة التالتة', 'P1'], ['كنبة الأوضة التالتة', '']] }
   ],
-  sheet: ['صح: الكوباية اتسممت قبل ١٠:٣٠.', 'غلط: الكوباية كانت نضيفة الساعة ١٠:٣٠.', 'صح: سلمى بس اللي كانت في المطبخ من ١٠:٢٠ لـ ١٠:٣٠.', 'صح: كريم هو اللي ادى الكوباية. غلط: كريم سممها.', 'غلط: كريم كان عند الشباك. صح: مصطفى كان هناك لوحده من ١٠:٣٥ لـ ١٠:٤٥.', 'صح: الحبوب بتاعة مصطفى. غلط: مصطفى استخدمها.', 'صح: عمر سرق الشبكة. غلط: عمر لمس الكوباية.', 'صح: يوسف وسلمى كانوا متجوزين في السر.', 'كل ذكريات الروح عن الإيد اللي ادته الكوباية، وهي إيد كريم. ماتقولش إنها إيد القاتل.'],
+  sheet: ['صح: الكوباية اتسممت قبل ١٠:٣٠.', 'غلط: الكوباية كانت نضيفة الساعة ١٠:٣٠.', 'صح: سلمى بس اللي كانت في المطبخ من ١٠:٢٠ لـ ١٠:٣٠.', 'صح: كريم هو اللي ادى الكوباية. غلط: كريم سممها.', 'غلط: كريم كان عند الشباك. صح: مصطفى كان هناك لوحده من ١٠:٣٥ لـ ١٠:٤٥.', 'صح: الحبوب بتاعة مصطفى. غلط: مصطفى استخدمها.', 'صح: عمر سرق الشبكة. غلط: عمر لمس الكوباية.', 'صح: يوسف وسلمى كانوا متجوزين في السر.', { need: 5, t: 'صح: ليلى كانت في الصالة من ١٠ لحد الرقصة. غلط: ليلى تعرف مين خد الشبكة.' }, { need: 6, t: 'صح: شادي هدد يوسف. غلط: شادي ساب السماعات.' }, { need: 7, t: 'صح: أم يوسف بتدفع لسلمى. غلط: أم يوسف كانت تعرف بالجواز العرفي.' }, { need: 8, t: 'صح: وليد قلد إمضة يوسف. غلط: وليد كان في الشقة من ١٠:٢٠ لـ ١٠:٣٠.' }, 'كل ذكريات الروح عن الإيد اللي ادته الكوباية، وهي إيد كريم. ماتقولش إنها إيد القاتل.'],
   codes: [
     { code: 'K1', round: 1, place: 'سلة الزبالة في المطبخ', text: 'شريط حبوب فاضي، حبايتين بس متطلعين منه.' },
     { code: 'K2', round: 1, place: 'كوباية في دولاب المطبخ', text: 'ورقة سلمى بتاعة الصينية: "الكوباية الدهبي نضيفة وفاضية على الصينية ١٠:٣٠ ✔".' },
@@ -2822,7 +2869,11 @@ const CASES = [
     { code: 'B2', round: 4, place: 'درج في الأوضة التانية', text: 'سجل كاميرا نور: "تغيير بطارية ١٠:٣٠ لـ ١٠:٤٠، الأوضة التانية".' },
     { code: 'T1', round: 4, place: 'تحت حوض الحمام', text: 'دعوة مقطوعة من بنت خالة ليلى: "مش جاية بسبب كريم."' },
     { code: 'P1', round: 5, place: 'شنطة الكاميرا جنب شباك الأوضة التالتة', text: 'صورة تجربة من كاميرا نور الساعة ١٠:٢٢ على باب المطبخ: الكوباية الدهبي مليانة شربات وعلى حرفها طبقة بيضا، وضهر ست لابسة فستان غامق واقفة عند الصينية.' },
-    { code: 'SL1', round: 5, place: 'جوه فايل المنظّمة جنب الباب', text: 'ورقة جواز عرفي مقطوعة، بين يوسف وسلمى، سنة ٢٠٢٣.' }
+    { code: 'SL1', round: 5, place: 'جوه فايل المنظّمة جنب الباب', text: 'ورقة جواز عرفي مقطوعة، بين يوسف وسلمى، سنة ٢٠٢٣.' },
+    { code: 'W1', round: 4, need: 5, place: 'شنطة ليلى في الأوضة التانية', text: 'جواب من مصطفى لليلى، لسه ماتفتحش: "لو غيرتي رأيك، أنا مستني."' },
+    { code: 'D1', round: 2, need: 6, place: 'ورا السماعات في الصالة', text: 'موبايل شادي. رسالة ليوسف: "لو ماخدتش فلوسي الليلة هفضحك قدام الكل." وفيديو من معزوم، شادي باين فيه ورا السماعات من ١٠:١٥ لـ ١٠:٥٠.' },
+    { code: 'M1', round: 4, need: 7, place: 'شنطة الحاجة سعاد في الأوضة التانية', text: 'ظرف فيه فلوس، مكتوب عليه: "لسلمى. عايزة أعرف ليلى بتكلم مين."' },
+    { code: 'G1', round: 3, need: 8, place: 'جيب جاكيت وليد المتعلق في الأوضة التانية', text: 'إيصال سلفة ٢٠٠ ألف باسم يوسف، والإمضا مش إمضته. ومعاه تذكرة جراج العمارة: دخول ١٠:١٨، خروج ١٠:٣٢.' }
   ],
   hints: [], backup: '',
   truth: 'سلمى. هي ويوسف كانوا متجوزين عرفي من ٢٠٢٣ وسابها، ولما قالتله إنها هتقول لليلى هددها. أخدت حبايتين منوم من جاكيت مصطفى، وحطتهم في شربات الكوباية الدهبي ١٠:٢٢، وكتبت إن الكوباية كانت نضيفة وفاضية ١٠:٣٠. كريم ادى يوسف الكوباية من غير ما يعرف فيها إيه، لأن سلمى هي اللي طلبت منه. عمر سرق الشبكة بس.'
@@ -3074,7 +3125,9 @@ function Host() {
     if (t[k] && t[k][1] === top[k - 1][1]) return 'tie';
     return top.every(x => answers().includes(x[2])) ? 'right' : 'wrong';
   }
-  const coded = () => kase().codes || null;
+  const plays = i => (S.players || []).some(p => p.role === i);
+  const coded = () => kase().codes ? kase().codes.filter(c => c.need == null || plays(c.need)) : null;
+  const story = () => [kase().intro, ...(kase().absent || []).filter(x => !plays(x.role)).map(x => x.t)].join(' ');
   function useCode(raw, force) {
     const v = normCode(raw), c = (coded() || []).find(x => normCode(x.code) === v); S.found = S.found || [];
     if (!v) return 'اكتب الكود الأول.';
@@ -3088,12 +3141,12 @@ function Host() {
   const show = () => (kase().show || []).slice(0, rnd());
   const now = () => (kase().show || [])[rnd() - 1] || {};
   const roleName = i => { const p = S.players.find(q => q.role === i); return p ? `${who(p).name} (${p.n})` : ''; };
-  const TRIES = 2;
-  const triesOf = p => Math.max(0, TRIES - (S.looks || []).filter(x => x.r === rnd() && x.p === p.n).length);
+  const hots = () => { const x = now(), l = [].concat(x.hot == null ? [] : x.hot).filter(plays); return l.length ? l : x.hotElse != null && plays(x.hotElse) ? [x.hotElse] : []; };
+  const triesOf = p => Math.max(0, (S.players.length > 7 ? 1 : 2) - (S.looks || []).filter(x => x.r === rnd() && x.p === p.n).length);
   function spots() {
     const all = coded(), out = [];
     kase().rounds.slice(0, rnd()).forEach((_, k) => {
-      const l = (((kase().show || [])[k] || {}).spots || []).map(([n, c]) => [n, all.some(x => x.code === c) ? c : '']);
+      const l = (((kase().show || [])[k] || {}).spots || []).filter(([, c]) => !c || all.some(x => x.code === c) || !kase().codes.some(x => x.code === c)).map(([n, c]) => [n, all.some(x => x.code === c) ? c : '']);
       all.filter(c => c.round === k + 1 && !l.some(x => x[1] === c.code)).forEach(c => l.push([c.place || c.code, c.code]));
       l.forEach(([n, c], j) => { const i = k + '-' + j, d = (S.looks || []).find(x => x.i === i), open = c && (S.found || []).includes(c); out.push({ i, n, c, by: d ? d.p : open ? '' : null, k }); });
     });
@@ -3119,7 +3172,7 @@ function Host() {
     const v = { t: 'view', phase: S.phase };
     if (!S.players || S.phase === 'setup' || S.phase === 'home') return { ...v, phase: 'wait' };
     const me = S.players.findIndex(p => p.tok && p.tok === tok), p = S.players[me], c = kase();
-    v.title = c.title; v.intro = c.intro; v.rule = c.rule;
+    v.title = c.title; v.intro = story(); v.rule = c.rule;
     if (!p) { v.names = S.players.map((q, i) => ({ i, n: q.n, taken: !!q.tok })); return v; }
     v.name = p.n;
     if (S.phase === 'lobby') return v;
@@ -3211,10 +3264,10 @@ function Host() {
     <details data-k="hints"><summary>كل الأدلة</summary><ul>${(coded() ? coded().map(c => c.code + ': ' + c.text) : kase().hints).map(h => `<li>${esc(h)}</li>`).join('')}${kase().backup ? `<li>احتياطي: ${esc(kase().backup)}</li>` : ''}</ul></details></div>`;
   const slips = () => `<details class="card" data-k="slips"><summary>${S.paper ? 'أماكن الورق' : 'أماكن الأدلة'} (ليك إنت بس)</summary><p>${S.paper ? 'اكتب كل كود على ورقة وخبيها في مكانها قبل اللعب.' : 'لو دليل مهم ماحدش لقاه، افتحه من هنا.'}</p>${kase().rounds.map((n, i) => `<h3>الجولة ${ar(i + 1)}: ${esc(n)}</h3>${coded().filter(c => c.round === i + 1).map(c => `<div class="row"><span><b dir="ltr">${esc(c.code)}</b>: ${esc(c.place)}</span>${S.phase === 'play' ? ((S.found || []).includes(c.code) ? '<span class="ok">اتفتح</span>' : `<button class="alt sm" data-a="ucode" data-i="${esc(c.code)}">افتحه</button>`) : ''}</div>`).join('')}`).join('')}</details>`;
   let codeMsg = '';
-  const modeBox = () => `<div class="card"><h2>${S.paper ? 'الأدلة على ورق مستخبي' : 'كل اللعبة على الموبايل'}</h2><p>${S.paper ? 'هتخبي ١٣ ورقة في الشقة، واللاعيبة يكتبوا الأكواد.' : 'مفيش ورق. كل لاعب بيدوّر في أماكن الشقة من موبايله.'}</p><button class="alt" data-a="mode">${S.paper ? 'خليها كلها على الموبايل' : 'عايز أخبي ورق حقيقي'}</button></div>${S.paper ? slips() : ''}`;
+  const modeBox = () => `<div class="card"><h2>${S.paper ? 'الأدلة على ورق مستخبي' : 'كل اللعبة على الموبايل'}</h2><p>${S.paper ? 'هتخبي ${ar(coded().length)} ورقة في الشقة، واللاعيبة يكتبوا الأكواد.' : 'مفيش ورق. كل لاعب بيدوّر في أماكن الشقة من موبايله.'}</p><button class="alt" data-a="mode">${S.paper ? 'خليها كلها على الموبايل' : 'عايز أخبي ورق حقيقي'}</button></div>${S.paper ? slips() : ''}`;
   const askHost = () => { const x = (S.asks || []).find(y => y.r === rnd()); if (!kase().show || S.solo) return ''; return `<div class="card"><h2>سؤال الروح</h2>${!x ? '<p class="mut">لسه ماسألوش في الجولة دي.</p>' : x.a ? `<p>${esc(x.q)}</p><p><b>${esc(x.a)}</b></p>` : `<p><b>${esc(x.q)}</b></p>${['أيوه', 'لأ', 'مش فاكر'].map(t => `<button class="alt" data-a="answer" data-i="${t}">${t}</button>`).join('')}<button class="alt" data-a="unask">السؤال ماينفعش، يسألوا تاني</button>`}</div>`; };
   const codeHost = () => { const r = rnd(), n = kase().rounds.length, x = now(), c = kase();
-    return `<div class="card"><h2>الجولة ${ar(r)} من ${ar(n)}</h2>${x.news ? `<p class="bad">اعلن المفاجأة: ${esc(x.news)}</p>` : ''}${x.mem ? `<h3>اقرا بصوت الروح</h3><p>${esc(x.mem)}</p>` : ''}<p class="mut">اتفتح ${ar((S.found || []).length)} من ${ar(coded().length)} أدلة.</p>${S.solo ? '<button class="alt" data-a="hints">وري الناس الأدلة والأماكن</button>' : ''}${x.hot != null && roleName(x.hot) ? (S.hot ? '<button class="alt" data-a="unhot">خلّص الكرسي الساخن</button>' : `<button data-a="hot">الكرسي الساخن: ${esc(roleName(x.hot))}</button>`) : ''}${r < n ? `<button data-a="round">ابدأ الجولة ${ar(r + 1)}</button>` : ''}<button class="red" data-a="vote">ابدأ التصويت</button></div>${S.hot ? hotHTML(S.hot.name) : ''}${askHost()}${S.paper ? codeBox(codeMsg) : ''}${slips()}${c.sheet ? `<details class="card" data-k="sheet"><summary>ورقة الوسيط: صح وغلط</summary><ul>${c.sheet.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}`; };
+    return `<div class="card"><h2>الجولة ${ar(r)} من ${ar(n)}</h2>${x.news ? `<p class="bad">اعلن المفاجأة: ${esc(x.news)}</p>` : ''}${x.mem ? `<h3>اقرا بصوت الروح</h3><p>${esc(x.mem)}</p>` : ''}<p class="mut">اتفتح ${ar((S.found || []).length)} من ${ar(coded().length)} أدلة.</p>${S.solo ? '<button class="alt" data-a="hints">وري الناس الأدلة والأماكن</button>' : ''}${S.hot ? '<button class="alt" data-a="unhot">خلّص الكرسي الساخن</button>' : hots().map(i => `<button data-a="hot" data-i="${i}">الكرسي الساخن: ${esc(roleName(i))}</button>`).join('')}${r < n ? `<button data-a="round">ابدأ الجولة ${ar(r + 1)}</button>` : ''}<button class="red" data-a="vote">ابدأ التصويت</button></div>${S.hot ? hotHTML(S.hot.name) : ''}${askHost()}${S.paper ? codeBox(codeMsg) : ''}${slips()}${c.sheet ? `<details class="card" data-k="sheet"><summary>ورقة الوسيط: صح وغلط</summary><ul>${c.sheet.filter(t => !t.t || plays(t.need)).map(t => `<li>${esc(t.t || t)}</li>`).join('')}</ul></details>` : ''}`; };
   const people = () => `<div class="card"><h2>اللاعيبة</h2>${S.players.map((p, i) => `<div class="row"><span>${esc(p.n)}</span><span class="${online(p) ? 'ok' : 'bad'}">${online(p) ? 'متصل' : p.tok ? 'فصل، بيرجع لوحده' : 'لسه مادخلش'}</span>${p.tok && p.tok !== mine.tok ? `<button class="alt sm" data-a="free" data-i="${i}">فك الاسم</button>` : ''}</div>`).join('')}</div>`;
   const link = () => (window.MM_BASE || location.href.split('#')[0]) + '#r=' + S.code;
   const invite = () => { const q = qrcode(0, 'M'); q.addData(link()); q.make(); return `<div id="qr">${q.createSvgTag({ cellSize: 4, margin: 8, scalable: true })}</div><button class="alt" data-a="share">ابعت اللينك</button><div id="link"></div>`; };
@@ -3234,15 +3287,15 @@ function Host() {
       <div class="card"><h2>توزيع الأدوار</h2><p class="mut">متوزعة عشوائي. تقدر تغيرها بإيدك.</p>${S.players.map((p, i) => `<label>${esc(p.n)}<select data-role="${i}">${kase().roles.map((r, j) => `<option value="${j}" ${p.role === j ? 'selected' : ''}>${esc(r.name)}، ${esc(r.job)}${r.det ? ' (المحقق)' : r.guilty ? ' (الجاني)' : ''}</option>`).join('')}</select></label>`).join('')}
       <p id="err" class="bad" role="alert"></p><button class="alt" data-a="shuffle">وزّع عشوائي تاني</button><button data-a="start">ابعت الكروت وابدأ</button></div>${tail}`;
 
-  const homeCard = c => `<div class="card"><h2>${esc(c.title)}</h2>${c.secret ? '<p class="ok">إنت كمان بتلعب، ومحدش يعرف الحل</p>' : canSelf(c) ? '<p class="ok">تنفع تلعب معاهم</p>' : ''}${c.tag ? `<p class="ok">${esc(c.tag)}</p>` : ''}<p class="mut">${c.kind === 'death' ? 'جريمة' : 'سرقة'}، ${esc(c.level)}، ${minP(c) === c.roles.length ? '' : `من ${ar(minP(c))} لـ `}${ar(c.roles.length)} لاعيبة${detOf(c) >= 0 ? '، لاعب واحد محقق' : c.answers.length > 1 ? '، أكتر من جاني' : ''}، ${ar((c.codes || c.hints).length)} ${c.codes ? 'دليل' : 'أدلة'}</p><p>${esc(c.hook || c.intro)}</p>${c.rule ? `<p><b>قاعدة خاصة:</b> ${esc(c.rule)}</p>` : ''}<button data-a="case" data-i="${c.id}">العب القضية دي</button></div>`;
+  const homeCard = c => `<div class="card"><h2>${esc(c.title)}</h2>${c.secret ? '<p class="ok">إنت كمان بتلعب، ومحدش يعرف الحل</p>' : canSelf(c) ? '<p class="ok">تنفع تلعب معاهم</p>' : ''}${c.tag ? `<p class="ok">${esc(c.tag)}</p>` : ''}<p class="mut">${c.kind === 'death' ? 'جريمة' : 'سرقة'}، ${esc(c.level)}، ${minP(c) === c.roles.length ? '' : `من ${ar(minP(c))} لـ `}${ar(c.roles.length)} لاعيبة${detOf(c) >= 0 ? '، لاعب واحد محقق' : c.answers.length > 1 ? '، أكتر من جاني' : ''}، ${ar((c.codes || c.hints).filter(x => x.need == null).length)} ${c.codes ? 'دليل أو أكتر حسب العدد' : 'أدلة'}</p><p>${esc(c.hook || c.intro)}</p>${c.rule ? `<p><b>قاعدة خاصة:</b> ${esc(c.rule)}</p>` : ''}<button data-a="case" data-i="${c.id}">العب القضية دي</button></div>`;
   const screens = {
     home: () => `<h1>مين الجاني؟</h1><p>اختار قضية واكتب الأسماء.</p>
       ${[['العب معاهم', c => c.secret], ['قضايا خاصة', c => !c.secret && c.level === 'خاص'], ['باقي القضايا', c => !c.secret && c.level !== 'خاص']].map(([t, f]) => { const l = listed().filter(f); return l.length ? `<h2>${t}</h2>${l.map(homeCard).join('')}` : ''; }).join('')}<button class="alt" data-a="manage">عدّل أو زوّد أو شيل قضايا</button><button class="alt" data-a="rules">القواعد</button>`,
-    setup: () => { const c = kase(); return `<h1>${esc(c.title)}</h1><div class="card"><h2>أسماء اللاعيبة</h2><p class="mut">${minP(c) === c.roles.length ? 'لازم' : `من ${ar(minP(c))} لـ`} ${ar(c.roles.length)}. ${c.secret ? 'اكتب اسمك إنت في أول خانة.' : canSelf(c) ? '' : 'ماتكتبش اسمك، إنت الهوست.'}</p>${c.secret ? '' : canSelf(c) ? `<label class="pick"><input type="checkbox" data-self ${S.wantSelf ? 'checked' : ''}><span>أنا هلعب معاهم، ومش عايز أشوف الحل. اسمي في أول خانة.</span></label><p class="mut">لو مش هتلعب، ماتكتبش اسمك.</p>` : ''}
+    setup: () => { const c = kase(); return `<h1>${esc(c.title)}</h1><div class="card"><h2>أسماء اللاعيبة</h2><p class="mut">${minP(c) === c.roles.length ? 'لازم' : `من ${ar(minP(c))} لـ`} ${ar(c.roles.length)}. ${c.secret ? 'اكتب اسمك إنت في أول خانة.' : canSelf(c) ? '' : 'ماتكتبش اسمك، إنت الهوست.'}</p>${c.sizes ? `<details data-k="sizes"><summary>القضية بتتغير حسب العدد</summary><ul>${c.sizes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}${c.secret ? '' : canSelf(c) ? `<label class="pick"><input type="checkbox" data-self ${S.wantSelf ? 'checked' : ''}><span>أنا هلعب معاهم، ومش عايز أشوف الحل. اسمي في أول خانة.</span></label><p class="mut">لو مش هتلعب، ماتكتبش اسمك.</p>` : ''}
       ${c.roles.map((r, i) => `<input data-n="${i}" maxlength="24" aria-label="لاعب ${ar(i + 1)}" placeholder="لاعب ${ar(i + 1)}${i >= minP(c) ? ' (اختياري)' : ''}" value="${esc((S.names || [])[i] || '')}">`).join('')}
       <p id="err" class="bad" role="alert"></p><button data-a="open">افتح الأوضة</button><button class="alt" data-a="home">قضية تانية</button></div>`; },
     lobby: () => S.self ? `<h1>${esc(kase().title)}</h1><div class="card"><h2>صوّروا الـ QR</h2><p>كل واحد يفتح اللينك ويدوس على اسمه. إنت دخلت خلاص باسم ${esc(S.players[0].n)}. ماتقفلش الصفحة دي طول اللعب.</p>${invite()}</div>${people()}<div class="card"><p>الأدوار هتتوزع في السر، ومحدش هيشوف الحل، ولا إنت.</p><p id="err" class="bad" role="alert"></p><button data-a="start" ${S.players.every(p => p.tok) ? '' : 'disabled'}>${S.players.every(p => p.tok) ? 'وزّع الكروت وابدأ' : 'مستنيين الكل يدخل'}</button></div><div class="card"><h2>القصة</h2><p>${esc(kase().intro)}</p></div>${ruleHTML(kase().rule)}${tail}` : `<h1>${esc(kase().title)}</h1><div class="card"><h2>صوّروا الـ QR</h2><p>كل واحد يفتح اللينك ويدوس على اسمه. ماتقفلش الصفحة دي طول اللعب.</p>${invite()}</div>${people()}<button class="alt" data-a="solo">نلعب على موبايل واحد بدل الـ QR</button>${coded() ? modeBox() : ''}${roles()}`,
-    slobby: () => `<h1>${esc(kase().title)}</h1><div class="card"><h2>القصة</h2><p>اقراها للناس بصوت عالي.</p><p>${esc(kase().intro)}</p></div>${ruleHTML(kase().rule)}${coded() ? modeBox() : ''}${roles()}`,
+    slobby: () => `<h1>${esc(kase().title)}</h1><div class="card"><h2>القصة</h2><p>اقراها للناس بصوت عالي.</p><p>${esc(story())}</p></div>${ruleHTML(kase().rule)}${coded() ? modeBox() : ''}${roles()}`,
     play: () => `<h1>${esc(kase().title)}</h1>${coded() ? codeHost() : `<div class="card"><button data-a="hint" ${S.hint >= kase().hints.length ? 'disabled' : ''}>${S.hint >= kase().hints.length ? 'الأدلة خلصت' : `الدليل الجاي (${ar(S.hint + 1)} من ${ar(kase().hints.length)})`}</button>${S.hint < kase().hints.length ? `<p class="mut">اللي جاي: ${esc(kase().hints[S.hint])}</p>` : ''}${S.solo && S.hint ? '<button class="alt" data-a="hints">اعرض الأدلة للناس</button>' : ''}<button class="red" data-a="vote">${det() ? 'المحقق يقرر' : 'ابدأ التصويت'}</button></div>`}
       ${S.solo ? passList('وريه كارته', p => p.saw) : ''}${tellNote()}${secretNote()}${goneHTML(S.players.filter(isOut).map(p => `${who(p).name} (${p.n})`))}${hintsHTML(hintList())}${S.solo ? '' : people()}${casts()}${S.solo ? '' : `<details class="card" data-k="qr"><summary>QR لحد فصل أو اتأخر</summary>${invite()}</details>`}${tail}`,
     vote: () => { const o = options(), n = voters().filter(p => p.vote).length, v = verdict(), all = n === voters().length;
@@ -3282,7 +3335,7 @@ function Host() {
   const lines = (t, keep) => { const a = t.split('\n').map(x => x.trim()); if (!keep) return a.filter(Boolean); while (a.length && !a[a.length - 1]) a.pop(); return a; };
   function readForm() {
     const c = page.edit, g = k => { const e = document.querySelector(`[data-e="${k}"]`); return e.type === 'checkbox' ? e.checked : e.value.trim(); };
-    ['title', 'level', 'kind', 'intro', 'rule', 'backup', 'truth'].forEach(k => c[k] = g(k)); if (c.codes) c.codes = lines(g('codes')).map(l => { const [code, round, place, ...t] = l.split('|').map(y => y.trim()); return { code, round: Math.min(Math.max(+round || 1, 1), c.rounds.length), place: place || '', text: t.join(' | ') }; }); else c.hints = lines(g('hints'));
+    ['title', 'level', 'kind', 'intro', 'rule', 'backup', 'truth'].forEach(k => c[k] = g(k)); if (c.codes) c.codes = lines(g('codes')).map(l => { const [code, round, place, ...t] = l.split('|').map(y => y.trim()); return { code, round: Math.min(Math.max(+round || 1, 1), c.rounds.length), place: place || '', text: t.join(' | '), ...(((c.codes || []).find(o => o.code === code) || {}).need != null ? { need: c.codes.find(o => o.code === code).need } : {}) }; }); else c.hints = lines(g('hints'));
     c.roles.forEach((x, i) => { const f = k => g(`r${i}.${k}`); if (x.card != null) { ['name', 'job', 'guilty', 'card'].forEach(k => x[k] = f(k)); return; } ['name', 'job', 'secret', 'defense', 'goal', 'guilty', 'opt', 'crime', 'help', 'det'].forEach(k => x[k] = f(k)); x.knows = lines(f('knows')); x.late = lines(document.querySelector(`[data-e="r${i}.late"]`).value, true); x.weight = f('weight') ? 2 : 1; x.outAt = +f('outAt') || 0; x.tell = +f('tell') || 0; });
     const sp = g('sp'); c.answers = [...c.roles.map((x, i) => x.guilty ? i : -1).filter(i => i >= 0), ...(sp ? [sp] : [])]; return c;
   }
@@ -3338,7 +3391,7 @@ function Host() {
     ucode(i, b) { if (sure(b)) { codeMsg = useCode(i, true); change(); } },
     round() { S.rnd = Math.min(rnd() + 1, kase().rounds.length); S.hot = null; change(); },
     mode() { S.paper = !S.paper; change(); },
-    hot() { hotEnd = Date.now() + 120000; S.hot = { name: roleName(now().hot), end: hotEnd }; change(); },
+    hot(i) { hotEnd = Date.now() + 120000; S.hot = { name: roleName(+i), end: hotEnd }; change(); },
     unhot() { S.hot = null; change(); },
     answer(i) { const x = (S.asks || []).find(y => y.r === rnd()); if (x) x.a = i; change(); },
     unask() { S.asks = (S.asks || []).filter(y => y.r !== rnd()); change(); },
