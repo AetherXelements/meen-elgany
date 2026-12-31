@@ -45,11 +45,12 @@ const clock = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); return t ? ar
 let hotEnd = 0;                                    // عداد الكرسي الساخن على الموبايل ده
 setInterval(() => { const e = $('[data-left]'); if (e) e.textContent = clock(hotEnd - Date.now()); }, 500);
 const hotHTML = name => `<div class="card"><h2>الكرسي الساخن: ${esc(name)}</h2><p>يقعد قدام الكل. أي حد يسأله أي سؤال، ولازم يرد، لحد ما الوقت يخلص.</p><p class="clock" data-left>${clock(hotEnd - Date.now())}</p></div>`;
-const memHTML = (m, news) => `${news ? `<div class="card"><h2>مفاجأة!</h2><p class="bad">${esc(news)}</p></div>` : ''}${m.length ? `<div class="card"><h2>الروح فاكرة</h2>${m.map((x, i) => `<div class="row"><span><b>${ar(i + 1)}.</b> ${esc(x)}</span></div>`).reverse().join('')}</div>` : ''}`;
+const memHTML = (m, news, nt) => `${news ? `<div class="card"><h2>${esc(nt || 'مفاجأة!')}</h2><p class="bad">${esc(news)}</p></div>` : ''}${m.length ? `<div class="card"><h2>الروح فاكرة</h2>${m.map((x, i) => `<div class="row"><span><b>${ar(i + 1)}.</b> ${esc(x)}</span></div>`).reverse().join('')}</div>` : ''}`;
 const askedHTML = a => a.length ? a.map(x => `<div class="row"><span>${esc(x.q)}</span><b>${esc(x.a || 'الروح بتفكر...')}</b></div>`).reverse().join('') : '';
 const cardHTML = c => c.card ? `<h2>${esc(c.name)}، ${esc(c.job)}</h2>${c.late && c.late.length ? `<h3 class="bad">أدلة سرية ليك</h3><ul>${c.late.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}<p class="full">${esc(c.card)}</p>` : `<h2>${esc(c.name)}</h2><p class="mut">${esc(c.job)}</p>
 <p class="who ${c.guilty ? 'g' : ''}">${c.det ? 'إنت المحقق' : c.guilty ? 'إنت الجاني' : 'إنت مش الجاني'}</p>
 ${c.crime ? `<h3>جريمتك (ماتقولهاش لحد)</h3><p>${esc(c.crime)}</p>` : ''}${c.help ? `<h3>موقفك من المحقق</h3><p><b>${esc(c.help)}</b></p>` : ''}${c.goal ? `<h3>هدفك الخاص</h3><p><b>${esc(c.goal)}</b></p>` : ''}<h3>سرك الشخصي</h3><p>${esc(c.secret)}</p>${c.telling ? '<p class="bad">قول سرك دلوقتي للناس.</p>' : ''}<h3>اللي تعرفه</h3><ul>${c.knows.map(k => `<li>${esc(k)}</li>`).join('')}</ul>${(c.late || []).some(Boolean) ? `<h3>معلومات سرية وصلتلك</h3><ul>${c.late.filter(Boolean).map(k => `<li><b>${esc(k)}</b></li>`).join('')}</ul>` : ''}<h3>${c.det ? 'ابدأ بـ' : 'دفاعك'}</h3><p>${esc(c.defense)}</p>`;
+const ghostHTML = (out, words, unit) => out.length ? `<div class="card"><h2>اللي راحوا</h2><p>${out.map(esc).join('، ')}</p>${words.length ? `<h3>كلام الأرواح</h3>${words.map(x => `<div class="row"><span>${esc(unit)} ${ar(x.r)}، ${esc(x.n)}: <b>${esc(x.w)}</b></span></div>`).reverse().join('')}` : ''}</div>` : '';
 const goneHTML = g => g && g.length ? `<div class="card"><p class="bad">خرج من اللعبة: ${g.map(esc).join('، ')}</p></div>` : '';
 const hintsHTML = h => h.length ? `<div class="card"><h2>الأدلة</h2>${h.map((x, i) => `<div class="row"><span><b>${ar(i + 1)}.</b> ${esc(x)}</span></div>`).reverse().join('')}</div>` : '';
 const resultHTML = r => `<div class="card"><h2>${r.det ? (r.win ? 'المحقق حلّها صح!' : 'المحقق غلط') : r.win ? 'مسكتوها صح!' : 'التصويت طلع غلط'}</h2><p><b>الحل:</b> ${r.answer.map(esc).join(' و')}</p><p>${esc(r.truth)}</p><h3>${r.det ? 'قرار المحقق' : 'الأصوات'}</h3>${r.thief ? `<p><b>الحرامي:</b> ${esc(r.thief.name)}. ${r.thief.win ? 'مسكتوه!' : 'ماحدش كشفه.'}</p>` : ''}${r.tally.map(t => `<div class="row"><span>${esc(t[0])}</span><b>${r.det ? (t[1] ? 'اتهمه' : '') : ar(t[1])}</b></div>`).join('')}<details data-k="secrets"><summary>أسرار الكل</summary><ul>${(r.secrets || []).map(x => `<li><b>${esc(x[0])}:</b> ${esc(x[1])}</li>`).join('')}</ul></details></div>`;
@@ -86,7 +87,7 @@ function Host() {
   const voters = () => S.players.filter(p => !isOut(p) && (!det() || who(p).det));
   const telling = p => { const n = who(p).tell; return !!n && S.hint >= n; };
   // رسايل الروح السرية: المفتاح رقم الجولة (msg) أو كود الدليل (conf). مابتوصلش غير لما الهوست يبعت
-  const msgOf = (r, k) => typeof k === 'number' ? (r.msg && r.msg[k - 1] ? `الجولة ${ar(k)}: ${r.msg[k - 1]}` : '') : (r.conf || {})[k] || '';
+  const msgOf = (r, k) => typeof k === 'number' ? (r.msg && r.msg[k - 1] ? `${unit()} ${ar(k)}: ${r.msg[k - 1]}` : '') : (r.conf || {})[k] || '';
   const unsent = () => [...Array(rnd()).keys()].map(i => i + 1).concat(S.found || []).filter(k => !(S.sent || []).includes(k) && S.players.some(p => msgOf(who(p), k)));
   const cardOf = p => { if (who(p).card) { const { name, job, card, guilty } = who(p); return { name, job, card, guilty, late: (S.sent || []).map(k => msgOf(who(p), k)).filter(Boolean).reverse() }; } const { name, job, secret, knows, defense, guilty, goal, late, crime, help, det } = who(p); return { name, job, secret, knows, defense, guilty, goal, crime, help, det, telling: telling(p), late: (late || []).slice(0, S.hint).filter(Boolean) }; };
   const save = () => store.set('mm_host', S);
@@ -118,8 +119,14 @@ function Host() {
   const rnd = () => S.rnd || 1;
   const show = () => (kase().show || []).slice(0, rnd());
   const now = () => (kase().show || [])[rnd() - 1] || {};
+  const unit = () => kase().unit || 'الجولة';
+  // show[].out: دور بيروح أول الجولة دي ويبقى روح. words: كلمة واحدة من كل روح في كل جولة
+  const ghosts = () => show().map(x => x.out).filter(i => i != null && plays(i));
+  const ghostWords = () => (S.words || []).map(x => ({ r: x.r, n: roleName(x.i), w: x.w }));
+  const banned = () => kase().roles.map(r => r.name).concat(S.players.map(p => p.n));
+  const wordOk = w => w && w.length <= 20 && !/\s/.test(w) && !banned().some(b => b.length > 1 && w.includes(b));
   const roleName = i => { const p = S.players.find(q => q.role === i); return p ? `${who(p).name} (${p.n})` : ''; };
-  const hots = () => { const x = now(), l = [].concat(x.hot == null ? [] : x.hot).filter(plays); return l.length ? l : x.hotElse != null && plays(x.hotElse) ? [x.hotElse] : []; };
+  const hots = () => { const x = now(), l = [].concat(x.hot == null ? [] : x.hot).filter(i => plays(i) && !ghosts().includes(i)); return l.length ? l : x.hotElse != null && plays(x.hotElse) ? [x.hotElse] : []; };
   // أدلة الجولة اللي لسه ماظهرتش للكل
   const hidden = () => (coded() || []).filter(c => c.round <= rnd() && !(S.found || []).includes(c.code));
   const thief = () => coded() && rnd() >= (kase().newsAt || 1) && S.players.some(p => p.role === kase().thief) ? 'r' + kase().thief : '';
@@ -146,7 +153,7 @@ function Host() {
       if (S.phase === 'vote') { v.voted = voters().filter(q => q.vote).length; v.votersN = voters().length; v.skip = v.host && v.voted < v.votersN && half(v.voted); }
       if (v.host) v.tools = { link: link(), people: S.players.map((q, i) => ({ i, n: q.n, on: online(q), me: q.tok === tok })) };
     }
-    if (coded()) v.codes = { r: rnd(), of: kase().rounds.length, paper: !!S.paper, mem: show().map(x => x.mem).filter(Boolean), news: now().news || '', hot: S.hot ? { name: S.hot.name, left: S.hot.end - Date.now() } : null, asks: (S.asks || []).map(x => ({ q: x.q, a: x.a })), ask: kase().show && !(S.asks || []).some(x => x.r === rnd()) };
+    if (coded()) v.codes = { r: rnd(), of: kase().rounds.length, paper: !!S.paper, mem: show().map(x => x.mem).filter(Boolean), news: now().news || '', nt: kase().newsTitle, unit: unit(), out: ghosts().map(roleName), ghost: ghosts().includes(p.role), words: ghostWords(), word: ghosts().includes(p.role) && !(S.words || []).some(x => x.r === rnd() && x.i === p.role), ban: kase().show && kase().show.some(x => x.out != null) ? banned() : [], hot: S.hot ? { name: S.hot.name, left: S.hot.end - Date.now() } : null, asks: (S.asks || []).map(x => ({ q: x.q, a: x.a })), ask: kase().show && !(S.asks || []).some(x => x.r === rnd()) };
     if (det()) v.det = who(p).det ? 'me' : (S.players.find(q => who(q).det) || {}).n;
     if (S.phase === 'vote') Object.assign(v, det() && !who(p).det ? {} : { options: options(), picks: det() ? 0 : answers().length, vote: p.vote, round: S.round, thief: thief() ? thiefOpts() : null, thiefQ: kase().thiefQ || 'مين الحرامي؟', th: p.th });
     if (S.phase === 'reveal') v.result = result();
@@ -192,8 +199,10 @@ function Host() {
       if (p && !p.tok && !S.players.some(q => q.tok === m.tok)) p.tok = m.tok;
     }
     if (m.t === 'code' && S.phase === 'play' && coded() && S.paper && S.players.some(q => q.tok === m.tok)) { const n = (S.found || []).length, msg = useCode(m.v); c.send({ t: 'code', msg, ok: S.found.length > n }); if (S.found.length > n) { save(); push(); draw(true); } return; }
-    if ((m.t === 'look' || m.t === 'ask') && S.phase === 'play' && coded()) {
+    if ((m.t === 'word' || m.t === 'ask') && S.phase === 'play' && coded()) {
       const p = S.players.find(q => q.tok === m.tok), q = String(m.v || '').trim().slice(0, 140);
+      const w = String(m.v || '').trim();
+      if (p && m.t === 'word' && ghosts().includes(p.role) && wordOk(w) && !(S.words || []).some(x => x.r === rnd() && x.i === p.role)) (S.words = S.words || []).push({ r: rnd(), i: p.role, w });
       if (p && m.t === 'ask' && q && kase().show && !(S.asks || []).some(x => x.r === rnd())) (S.asks = S.asks || []).push({ r: rnd(), q, a: '' });
       save(); push(); draw(true); return;
     }
@@ -230,7 +239,7 @@ function Host() {
   const modeBox = () => kase().phoneOnly ? '' : `<div class="card"><h2>${S.paper ? 'الأدلة على ورق مستخبي' : 'كل اللعبة على الموبايل'}</h2><p>${S.paper ? 'هتخبي ${ar(coded().length)} ورقة في الشقة، واللاعيبة يكتبوا الأكواد.' : 'مفيش ورق. في كل جولة بتظهر أدلة للكل، وبتبعت لكل واحد دليل سري.'}</p><button class="alt" data-a="mode">${S.paper ? 'خليها كلها على الموبايل' : 'عايز أخبي ورق حقيقي'}</button></div>${S.paper ? slips() : ''}`;
   const askHost = () => { const x = (S.asks || []).find(y => y.r === rnd()); if (!kase().show || S.solo) return ''; return `<div class="card"><h2>سؤال الروح</h2>${!x ? '<p class="mut">لسه ماسألوش في الجولة دي.</p>' : x.a ? `<p>${esc(x.q)}</p><p><b>${esc(x.a)}</b></p>` : `<p><b>${esc(x.q)}</b></p>${['أيوه', 'لأ', 'مش فاكر'].map(t => `<button class="alt" data-a="answer" data-i="${t}">${t}</button>`).join('')}<button class="alt" data-a="unask">السؤال ماينفعش، يسألوا تاني</button>`}</div>`; };
   const codeHost = () => { const r = rnd(), n = kase().rounds.length, x = now(), c = kase();
-    return `<div class="card"><h2>الجولة ${ar(r)} من ${ar(n)}</h2>${x.news ? `<p class="bad">اعلن المفاجأة: ${esc(x.news)}</p>` : ''}${x.mem ? `<h3>اقرا بصوت الروح</h3><p>${esc(x.mem)}</p>` : ''}<p class="mut">اتفتح ${ar((S.found || []).length)} من ${ar(coded().length)} أدلة.</p>${S.solo ? '<button class="alt" data-a="hints">وري الناس الأدلة</button>' : ''}${S.paper ? '' : hidden().length ? `<button data-a="drop">اظهر أدلة الجولة للكل (${ar(hidden().length)})</button>` : '<p class="mut">أدلة الجولة ظاهرة للكل.</p>'}${kase().roles.some(x => x.msg) ? (unsent().length ? `<button data-a="sendm">ابعت الأدلة السرية${unsent().includes(r) ? '' : ' الجديدة'}</button>` : '<p class="mut">الأدلة السرية وصلت لكل واحد جوه كارته.</p>') : ''}${S.hot ? '<button class="alt" data-a="unhot">خلّص الكرسي الساخن</button>' : hots().map(i => `<button data-a="hot" data-i="${i}">حط ${esc(roleName(i))} على الكرسي الساخن</button>`).join('')}${kase().show ? `<details data-k="hot2"><summary>حد تاني على الكرسي الساخن</summary><p class="mut">خلي الناس ترفع إيديها، ودوس على الشخص اللي عليه أكتر إيدين. العداد بيبدأ على طول.</p>${kase().roles.map((x, i) => plays(i) && !hots().includes(i) ? `<button class="alt" data-a="hot2" data-i="${i}">حط ${esc(roleName(i))} على الكرسي الساخن</button>` : '').join('')}</details>` : ''}${r < n ? `<button data-a="round">ابدأ الجولة ${ar(r + 1)}</button>` : ''}<button class="red" data-a="vote">ابدأ التصويت</button></div>${S.hot ? hotHTML(S.hot.name) : ''}${askHost()}${S.paper ? codeBox(codeMsg) : ''}${slips()}${eventsBox()}${c.sheet ? `<details class="card" data-k="sheet"><summary>ورقة الروح: صح وغلط</summary><ul>${c.sheet.filter(t => !t.t || plays(t.need)).map(t => `<li>${esc(t.t || t)}</li>`).join('')}</ul></details>` : ''}`; };
+    return `<div class="card"><h2>${unit()} ${ar(r)} من ${ar(n)}</h2>${x.news ? `<p class="bad">${c.newsTitle ? 'اقرا ' + esc(c.newsTitle) : 'اعلن المفاجأة'}: ${esc(x.news)}</p>` : ''}${x.mem ? `<h3>اقرا بصوت الروح</h3><p>${esc(x.mem)}</p>` : ''}<p class="mut">اتفتح ${ar((S.found || []).length)} من ${ar(coded().length)} أدلة.</p>${S.solo ? '<button class="alt" data-a="hints">وري الناس الأدلة</button>' : ''}${S.paper ? '' : hidden().length ? `<button data-a="drop">اظهر أدلة الجولة للكل (${ar(hidden().length)})</button>` : '<p class="mut">أدلة الجولة ظاهرة للكل.</p>'}${kase().roles.some(x => x.msg) ? (unsent().length ? `<button data-a="sendm">ابعت الأدلة السرية${unsent().includes(r) ? '' : ' الجديدة'}</button>` : '<p class="mut">الأدلة السرية وصلت لكل واحد جوه كارته.</p>') : ''}${S.hot ? '<button class="alt" data-a="unhot">خلّص الكرسي الساخن</button>' : hots().map(i => `<button data-a="hot" data-i="${i}">حط ${esc(roleName(i))} على الكرسي الساخن</button>`).join('')}${kase().show ? `<details data-k="hot2"><summary>حد تاني على الكرسي الساخن</summary><p class="mut">خلي الناس ترفع إيديها، ودوس على الشخص اللي عليه أكتر إيدين. العداد بيبدأ على طول.</p>${kase().roles.map((x, i) => plays(i) && !hots().includes(i) && !ghosts().includes(i) ? `<button class="alt" data-a="hot2" data-i="${i}">حط ${esc(roleName(i))} على الكرسي الساخن</button>` : '').join('')}</details>` : ''}${x.night ? `<h3>بالليل، اقراها قبل ${esc(unit())} ${ar(r + 1)}</h3><p>${esc(x.night)}</p>` : ''}${r < n ? `<button data-a="round">ابدأ ${unit()} ${ar(r + 1)}</button>` : ''}<button class="red" data-a="vote">ابدأ التصويت</button></div>${S.hot ? hotHTML(S.hot.name) : ''}${ghostHTML(ghosts().map(roleName), ghostWords(), unit())}${askHost()}${S.paper ? codeBox(codeMsg) : ''}${slips()}${eventsBox()}${c.sheet ? `<details class="card" data-k="sheet"><summary>ورقة الروح: صح وغلط</summary><ul>${c.sheet.filter(t => !t.t || plays(t.need)).map(t => `<li>${esc(t.t || t)}</li>`).join('')}</ul></details>` : ''}`; };
   const people = () => `<div class="card"><h2>اللاعيبة</h2>${S.players.map((p, i) => `<div class="row"><span>${esc(p.n)}</span><span class="${online(p) ? 'ok' : 'bad'}">${online(p) ? 'متصل' : p.tok ? 'فصل، بيرجع لوحده' : 'لسه مادخلش'}</span>${p.tok && p.tok !== mine.tok ? `<button class="alt sm" data-a="free" data-i="${i}">فك الاسم</button>` : ''}</div>`).join('')}</div>`;
   const link = () => (window.MM_BASE || location.href.split('#')[0]) + '#r=' + S.code;
   const invite = () => { const q = qrcode(0, 'M'); q.addData(link()); q.make(); return `<div id="qr">${q.createSvgTag({ cellSize: 4, margin: 8, scalable: true })}</div><button class="alt" data-a="share">ابعت اللينك</button><div id="link"></div>`; };
@@ -243,7 +252,7 @@ function Host() {
     return `<h1>${esc(p.n)}، ${det() ? 'قرارك' : 'صوّت'}</h1><div class="card"><h2>${det() ? 'اتهم واحد أو أكتر' : k > 1 ? `اختار ${ar(k)}` : 'مين الجاني؟'}</h2>${options().map(o => `<label class="pick"><input type="${k > 1 ? 'checkbox' : 'radio'}" name="sv" value="${o.id}">${esc(o.label)}</label>`).join('')}${thief() ? `<h2>${esc(kase().thiefQ || 'مين الحرامي؟')}</h2>${thiefOpts().map(o => `<label class="pick"><input type="radio" name="sth" value="${o.id}">${esc(o.label)}</label>`).join('')}` : ''}<p id="err" class="bad" role="alert"></p><button data-a="pvote">سجّل صوتي</button></div>`; };
   const secretNote = () => { const x = S.hint && S.players.filter(p => (who(p).late || [])[S.hint - 1]).map(p => p.n); return x && x.length ? `<div class="card"><p><b>معلومة سرية مع الدليل ده لـ: ${x.map(esc).join('، ')}.</b> ${S.solo ? 'اديله الموبايل يشوف كارته تاني.' : 'وصلت على موبايله لوحده.'}</p></div>` : ''; };
   const tellNote = () => { const x = S.hint ? S.players.filter(p => who(p).tell === S.hint) : []; return x.length ? `<div class="card"><p><b>وقت السر: ${x.map(p => esc(p.n)).join('، ')} لازم يقول سره للناس دلوقتي.</b> اديله الكلمة. السر الشخصي بس، مش الجريمة.</p></div>` : ''; };
-  const hintScreen = () => `<h1>الأدلة</h1>${coded() ? memHTML(show().map(x => x.mem).filter(Boolean), now().news) : ''}${hintsHTML(hintList())}<button data-a="back">رجوع لشاشة الهوست</button>`;
+  const hintScreen = () => `<h1>الأدلة</h1>${coded() ? memHTML(show().map(x => x.mem).filter(Boolean), now().news, kase().newsTitle) : ''}${hintsHTML(hintList())}<button data-a="back">رجوع لشاشة الهوست</button>`;
   const tail = '<button class="alt" data-a="rules">القواعد</button><button class="alt" data-a="new">قضية جديدة بنفس الناس</button>';
 
   const roles = () => `
@@ -332,7 +341,7 @@ function Host() {
       if (new Set(list).size < list.length) return $('#err').textContent = 'في اسمين زي بعض. غيّر واحد فيهم.';
       const old = S.players || [];
       S.players = list.map(n => ({ n, tok: (old.find(p => p.n === n) || {}).tok || null }));
-      S.code = S.code || rid(10); S.phase = 'lobby'; S.hint = 0; S.found = []; S.rnd = 1; S.asks = []; S.sent = []; S.hot = null; codeMsg = ''; S.backup = false; S.round = 1; S.gid = rid(6); S.solo = !!window.MM_SOLO;
+      S.code = S.code || rid(10); S.phase = 'lobby'; S.hint = 0; S.found = []; S.rnd = 1; S.asks = []; S.sent = []; S.words = []; S.hot = null; codeMsg = ''; S.backup = false; S.round = 1; S.gid = rid(6); S.solo = !!window.MM_SOLO;
       const box = $('[data-self]'); if (box) S.wantSelf = box.checked;
       S.self = !!(c.secret || (canSelf(c) && S.wantSelf)); conns.delete(mine);
       S.players.forEach(p => { if (p.tok && p.tok === S.selfTok) p.tok = null; });
@@ -432,7 +441,8 @@ function Player(code, local) {
     if (!V || V.phase !== v.phase || V.gid !== v.gid || V.round !== v.round) { picks = v.vote || []; th = v.th || ''; page = null; if (V && V.gid !== v.gid) { shown = false; lateSeen = 0; } }
     V = v; if (v.codes && v.codes.hot) hotEnd = Date.now() + v.codes.hot.left; draw();
   }
-  const codePart = () => { const c = V.codes; if (!c) return ''; return `${c.hot ? hotHTML(c.hot.name) : ''}<div class="card"><h2>الجولة ${ar(c.r)} من ${ar(c.of)}</h2>${c.r === 1 ? `<p>${esc(V.intro)}</p>` : ''}</div>${memHTML(c.mem, c.news)}${c.paper ? codeBox(codeMsg) : ''}${c.ask || c.asks.length ? `<div class="card"><h2>اسأل الروح</h2>${c.ask ? '<p>سؤال واحد للجروب كله في الجولة، إجابته أيوه أو لأ. اتفقوا عليه، وواحد بس يبعته.</p><input data-ask data-keep="ask" maxlength="140" aria-label="سؤالكم للروح"><button data-a="ask">ابعت السؤال</button>' : ''}${askedHTML(c.asks)}</div>` : ''}`; };
+  const wordBox = c => c.ghost ? `<div class="card"><h2>إنت دلوقتي روح</h2><p>ماتتكلمش وماتشاورش. لسه بتوصلك أدلة سرية، وهتصوّت في الآخر.</p>${c.word ? '<p>ابعت للعايشين كلمة واحدة، من غير مسافات ومن غير أسماء ناس.</p><input data-word data-keep="word" maxlength="20" aria-label="كلمتك للعايشين"><p id="werr" class="bad" role="alert"></p><button data-a="word">ابعت الكلمة</button>' : '<p class="mut">كلمتك وصلت. الكلمة الجاية بكرة.</p>'}</div>` : '';
+  const codePart = () => { const c = V.codes; if (!c) return ''; return `${c.hot ? hotHTML(c.hot.name) : ''}${wordBox(c)}<div class="card"><h2>${esc(c.unit)} ${ar(c.r)} من ${ar(c.of)}</h2>${c.r === 1 ? `<p>${esc(V.intro)}</p>` : ''}</div>${memHTML(c.mem, c.news, c.nt)}${ghostHTML(c.out, c.words, c.unit)}${c.paper ? codeBox(codeMsg) : ''}${c.ask || c.asks.length ? `<div class="card"><h2>اسأل الروح</h2>${c.ask ? '<p>سؤال واحد للجروب كله في الجولة، إجابته أيوه أو لأ. اتفقوا عليه، وواحد بس يبعته.</p><input data-ask data-keep="ask" maxlength="140" aria-label="سؤالكم للروح"><button data-a="ask">ابعت السؤال</button>' : ''}${askedHTML(c.asks)}</div>` : ''}`; };
   const outBox = '<div class="card"><h2>إنت خرجت من اللعبة</h2><p>اقرا للناس اللي في كارتك تحت "اللي تعرفه"، وبعدها اسكت خالص. مش هتصوّت.</p></div>';
   const ready = () => (V.picks ? picks.length === V.picks : picks.length > 0) && (!V.thief || !!th);
   const cardBox = () => (shown && (lateSeen = V.card.late.length), cardBoxHTML());
@@ -464,6 +474,7 @@ function Player(code, local) {
     if (a === 'vote') return say({ t: 'vote', v: picks, th });
     if (a === 'ready') return say({ t: 'ready', v: V.hints.length, on: !V.rdy.me });
     if (a === 'look') { b.disabled = true; if (!say({ t: 'look', v: b.dataset.i })) b.disabled = false; return; }
+    if (a === 'word') { const w = $('[data-word]').value.trim(); if (!w || /\s/.test(w)) return $('#werr').textContent = 'كلمة واحدة بس، من غير مسافات.'; if (V.codes.ban.some(b => b.length > 1 && w.includes(b))) return $('#werr').textContent = 'ممنوع اسم حد من اللي بيلعبوا.'; say({ t: 'word', v: w }); return; }
     if (a === 'ask') { const i = $('[data-ask]'); if (i.value.trim()) say({ t: 'ask', v: i.value }); return; }
     if (a === 'code') return say({ t: 'code', v: $('[data-code]').value });
     draw();

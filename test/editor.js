@@ -3,7 +3,7 @@ const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)process.exitCode=1};
 (async()=>{http.createServer((q,s)=>{s.setHeader('content-type','text/html');s.end(fs.readFileSync(__dirname+'/../dist/one/index.html'))}).listen(8110);
 const b=await chromium.launch();const p=await(await b.newContext(devices['Pixel 7'])).newPage();p.setDefaultTimeout(6000);p.on('pageerror',e=>ok(false,'page error '+e.message));
 await p.goto('http://localhost:8110/');const f=(k,v)=>p.fill(`[data-e="${k}"]`,v);
-ok(await p.locator('[data-a=case]').count()===27,'all cases listed');
+ok(await p.locator('[data-a=case]').count()===28,'all cases listed');
 await p.click('[data-a=manage]');await p.screenshot({path:'test/manage.png'});
 await p.click('[data-a=ed][data-i=ring]');await f('title','خاتم جديد');await p.click('[data-a=edsave]');
 await p.click('[data-a=edhide][data-i=cafe]');
@@ -17,4 +17,4 @@ await p.reload();const t=await p.innerText('#app');ok(t.includes('خاتم جد�
 await p.locator('.card',{hasText:'قضيتي'}).locator('[data-a=case]').click();for(let i=0;i<4;i++)await p.fill(`[data-n="${i}"]`,'ل'+i);await p.click('[data-a=open]');await p.click('[data-a=start]');await p.click('[data-a=hint]');await p.click('[data-a=vote]');
 for(let i=0;i<4;i++){await p.click(`[data-a=pass][data-i="${i}"]`);await p.click('[data-a=pshow]');await p.check('[name=sv][value=r2]');await p.click('[data-a=pvote]');await p.click('[data-a=pback]')}await p.click('[data-a=reveal]');ok((await p.innerText('#app')).includes('مسكتوها صح!'),'own case plays to the end');
 await p.click('[data-a=new]');await p.click('[data-a=manage]');await p.click('[data-a=edreset][data-i=ring]');await p.click('[data-a=edreset][data-i=ring]');await p.click('[data-a=edhide][data-i=cafe]');const d=p.locator('[data-a=eddel]');await d.click();await d.click();await p.click('[data-a=back]');
-ok(await p.locator('[data-a=case]').count()===27&&(await p.innerText('#app')).includes('خاتم تيتة'),'restore + delete');await b.close();process.exit()})().catch(e=>{console.log('FAIL',e.message.slice(0,500));process.exit(1)})
+ok(await p.locator('[data-a=case]').count()===28&&(await p.innerText('#app')).includes('خاتم تيتة'),'restore + delete');await b.close();process.exit()})().catch(e=>{console.log('FAIL',e.message.slice(0,500));process.exit(1)})
