@@ -2,7 +2,18 @@
 const cases=new Function(require('fs').readFileSync(__dirname+'/../src/cases.js','utf8')+';return CASES')();
 let bad=0;const cardsName=(c,r,i)=>i!==2&&c.roles.slice(0,5).some(q=>q.name!=='عمر'&&q.name!=='نور'&&q.card.includes(r.name)&&r.name!=='ليلى');const f=(c,m)=>{bad++;console.log('FAIL',c.id,c.secret?m.replace(/names culprit.*/,'names culprit'):m)};
 for(const c of cases){if(c.codes){if(c.roles.some(r=>!r.card)||new Set(c.codes.map(x=>x.code)).size!==c.codes.length||c.codes.some(x=>!x.place||!x.text||x.round>c.rounds.length)||!c.roles[c.answers[0]].guilty)f(c,'code case setup');if(c.roles.some(r=>!r.msg||r.msg.length!==c.rounds.length||Object.keys(r.conf||{}).some(k=>!c.codes.some(x=>x.code===k))))f(c,'secret clues');for(let n=4;n<=c.roles.length;n++){const on=c.roles.map((_,i)=>i).filter((i=>j=>!c.roles[j].opt||i-->0)(n-4)),cs=c.codes.filter(x=>x.need==null||on.includes(x.need));if(on.length!==n)f(c,'wrong roles for '+n)}
-if(new Set(c.show.flatMap(x=>x.hot)).size!==c.roles.length||c.codes.some(x=>x.need!=null&&!c.roles[x.need].opt)||c.roles.some((r,i)=>r.opt&&cardsName(c,r,i))||/حرامي|سرق|شبكة/.test(c.rule+c.intro))f(c,'rounds setup');continue}const core=c.roles.filter(r=>!r.opt),g=c.roles.map((r,i)=>r.guilty?i:-1).filter(i=>i>=0),n=c.answers.filter(a=>typeof a==='number'),names=g.map(i=>c.roles[i].name),det=c.roles.some(r=>r.det);
+if(new Set(c.show.flatMap(x=>x.hot)).size!==c.roles.length||c.codes.some(x=>x.need!=null&&!c.roles[x.need].opt)||(c.id==='lastdance'&&c.roles.some((r,i)=>r.opt&&cardsName(c,r,i)))||/حرامي|سرق|شبكة/.test(c.rule+c.intro))f(c,'rounds setup');
+if(c.id!=='lastdance'){const short=r=>r.name.split(' ').pop(),need=i=>c.roles[i].opt?i:c.roles.findIndex(r=>r.opt)-1,T=[];
+T.push([[c.intro,c.rule,c.truth,...c.show.flatMap(s=>[s.mem,s.news||'']),...c.sheet.filter(x=>!x.t)].join(' '),need(0),'public']);
+c.codes.forEach(x=>T.push([x.place+' '+x.text,x.need==null?need(0):x.need,x.code]));c.sheet.filter(x=>x.t).forEach(x=>T.push([x.t,x.need,'sheet']));c.events.forEach(e=>T.push([e[1],e[2]==null?need(0):e[2],'event '+e[0]]));
+c.roles.forEach((r,i)=>T.push([[r.card,...r.msg,...Object.values(r.conf)].join(' '),need(i),r.name]));
+T.forEach(([t,m,w])=>c.roles.forEach((o,j)=>{if(o.opt&&j>m&&new RegExp('(^|[^\\u0600-\\u06ff])[ولب]?'+short(o)+'($|[^\\u0600-\\u06ff])').test(t))f(c,w+' mentions missing role '+o.name)}));
+const K=c.roles[c.answers[0]],TF=c.roles[c.thief];c.codes.filter(x=>x.round<4&&x.text.includes(K.name)).forEach(x=>f(c,x.code+' names killer early'));
+if([c.intro,c.rule,...c.show.map(s=>s.mem)].some(t=>c.roles.some(r=>new RegExp('(^|[^\\u0600-\\u06ff])[ولب]?'+short(r)+'($|[^\\u0600-\\u06ff])').test(t))))f(c,'public text names someone');
+if(/قاتلة|ست |لابسة/.test([c.intro,c.rule,...c.codes.map(x=>x.text),...c.show.flatMap(s=>[s.mem,s.news||''])].join(' ')))f(c,'gender hint');
+c.roles.forEach(r=>{if(r!==K&&(r.card.includes(K.name)||r.card.includes(TF.name)&&r!==TF))f(c,r.name+' card points at someone')});
+}
+continue}const core=c.roles.filter(r=>!r.opt),g=c.roles.map((r,i)=>r.guilty?i:-1).filter(i=>i>=0),n=c.answers.filter(a=>typeof a==='number'),names=g.map(i=>c.roles[i].name),det=c.roles.some(r=>r.det);
 if(JSON.stringify(g)!==JSON.stringify(n.slice().sort()))f(c,'guilty flags != answers');
 if(core.length<4||!c.backup||!c.truth||c.roles.some(r=>!r.secret||!r.defense||!r.knows.length))f(c,'missing text');
 if(c.roles.some(r=>!!r.guilty!==!!r.crime))f(c,'crime text only for culprits');
