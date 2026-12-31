@@ -278,7 +278,7 @@ function Host() {
     vote: () => { const o = options(), n = voters().filter(p => p.vote).length, v = verdict(), all = n === voters().length;
       return `<h1>التصويت</h1><div class="card"><h2>${det() ? 'المحقق بيقرر' : `صوّت ${ar(n)} من ${ar(voters().length)}`}</h2>${voters().map(p => `<div class="row"><span>${esc(p.n)}${who(p).weight > 1 ? ' (صوته بصوتين)' : ''}</span><span>${p.vote ? p.vote.map(x => esc(o.find(y => y.id === x).label)).join(' + ') + (p.th && thief() ? '، والحرامي: ' + esc((thiefOpts().find(y => y.id === p.th) || {}).label || '') : '') : '<span class="mut">لسه</span>'}</span></div>`).join('')}
       ${n ? `<p><b>${{ right: 'التصويت لحد دلوقتي صح.', wrong: 'التصويت لحد دلوقتي غلط.', tie: 'لحد دلوقتي تعادل.', empty: '' }[v]}</b> (إنت بس اللي شايف ده)</p>` : ''}
-      ${S.round === 1 && n && v !== 'right' ? `<button class="alt" data-a="revote">${kase().backup ? 'دليل احتياطي وإعادة تصويت' : 'إعادة تصويت'}</button>` : ''}<button class="red" data-a="reveal" ${n ? '' : 'disabled'}>${all ? 'اكشف الحقيقة' : 'اقفل التصويت واكشف الحقيقة'}</button></div>${S.solo ? passList('خليه يصوّت', p => p.vote) : people()}${casts()}`; },
+      ${!coded() && S.round === 1 && n && v !== 'right' ? `<button class="alt" data-a="revote">${kase().backup ? 'دليل احتياطي وإعادة تصويت' : 'إعادة تصويت'}</button>` : ''}<button class="red" data-a="reveal" ${n ? '' : 'disabled'}>${all ? 'اكشف الحقيقة' : 'اقفل التصويت واكشف الحقيقة'}</button></div>${S.solo ? passList('خليه يصوّت', p => p.vote) : people()}${casts()}`; },
     reveal: () => `<h1>${esc(kase().title)}</h1>${resultHTML(result())}${casts()}${tail}`
   };
   function draw(soft) {
