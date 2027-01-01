@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#17201c">
 <title>مين الجاني؟</title>
@@ -31,6 +31,29 @@ details{border-top:1px solid var(--line)}
 .pick{display:flex;gap:10px;align-items:center;min-height:50px;border-top:1px solid var(--line)}.pick input{width:24px;min-height:24px;margin:0;flex:none}
 #net{position:sticky;top:0;background:#e0a93b;color:#1f2622;text-align:center;padding:6px 10px;font-size:15px;z-index:2}#net:empty{display:none}
 #qr{background:#fff;padding:10px;border-radius:8px;max-width:290px;margin:10px auto}#qr svg{display:block;width:100%;height:auto}
+h1{line-height:1.35}ol{margin:4px 0;padding-inline-start:26px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+section[hidden]{display:none}
+main:has(.tabs){padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;inset-inline:0;bottom:0;z-index:3;display:flex;justify-content:center;background:#0f1613;border-top:1px solid #3a463f;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{position:relative;flex:1;max-width:150px;margin:0 3px;min-height:50px;padding:6px 2px;background:none;color:var(--lt);font-size:16px}
+.tabs button[aria-current]{background:var(--card);color:var(--ink)}
+.dot{position:absolute;top:6px;inset-inline-end:12%;width:12px;height:12px;border-radius:50%;background:#e0a93b}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:8px;margin:6px 0 10px}.chips.two{grid-template-columns:1fr 1fr}
+.chip{margin:0;padding:6px;background:#fff;color:var(--ink);border:1px solid #8b8a7c}.chip[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.game h3{font-size:20px;margin:0}.game p{margin:2px 0 6px}
+.gold{background:#e0a93b;color:#1f2622}.go{font-size:20px;min-height:58px}
+.secret{background:#f6dfae;border:2px solid #b27a12;border-radius:8px;padding:6px 12px 8px;margin:12px 0}.secret h3{margin-top:4px}
+.clue{border-top:1px solid var(--line);padding:10px 0 4px}.clue p{margin:0 0 6px}.place{color:var(--red)}
+h2+.clue{border-top:0}
+.why{color:var(--green);font-size:16px}
+.new{display:inline-block;background:#e0a93b;color:#1f2622;border-radius:6px;padding:0 8px;font-size:14px;font-weight:600}
+.big{font-size:24px;font-weight:700;color:var(--red)}
+.time{list-style:none;padding:0}.time li{border-inline-start:3px solid var(--line);padding:2px 12px 10px}
+.steps{list-style:none;padding:0;margin:0}.step{border-top:1px solid var(--line);padding:8px 0}.step h3{display:flex;align-items:center;gap:10px;margin:4px 0 6px;font-size:18px}
+.num{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff}.step.done .num{background:var(--green)}
+.step details{border:0}.text h3{margin-top:14px}.card .card{padding:0;margin:0}
+button,input,select{font-size:17px}.chip{font-size:19px}.chips.two .chip{font-size:17px}
 </style>
 </head>
 <body>
